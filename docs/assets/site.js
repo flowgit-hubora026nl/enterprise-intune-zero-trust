@@ -339,6 +339,172 @@
       'Normalize and Deduplicate': { main: [[{node:'Review Cleaned Data', type:'main',index:0}]] }
     }
   };
+  var n8nEnterprise = {
+    "name": "M365 ↔ ERP Event Sync — Sanitized Architecture",
+    "description": "Based on a user-supplied inactive n8n export; structure only, execution not validated.",
+    "source": "sanitized-architecture",
+    "status": "architecture-review",
+    "nodes": [
+      {
+        "name": "Incoming Business Event",
+        "type": "n8n-nodes-base.webhook",
+        "position": [
+          150,
+          280
+        ]
+      },
+      {
+        "name": "Signature & Event Key (Design)",
+        "type": "n8n-nodes-base.code",
+        "position": [
+          360,
+          280
+        ]
+      },
+      {
+        "name": "Duplicate Lookup (Redis)",
+        "type": "n8n-nodes-base.redis",
+        "position": [
+          570,
+          280
+        ]
+      },
+      {
+        "name": "Validation Decision",
+        "type": "n8n-nodes-base.if",
+        "position": [
+          790,
+          280
+        ]
+      },
+      {
+        "name": "Batch Processing",
+        "type": "n8n-nodes-base.splitInBatches",
+        "position": [
+          1000,
+          190
+        ]
+      },
+      {
+        "name": "ERP Update Request",
+        "type": "n8n-nodes-base.httpRequest",
+        "position": [
+          1220,
+          190
+        ]
+      },
+      {
+        "name": "Audit Record (Postgres)",
+        "type": "n8n-nodes-base.postgres",
+        "position": [
+          1440,
+          190
+        ]
+      },
+      {
+        "name": "Exception Queue (Postgres)",
+        "type": "n8n-nodes-base.postgres",
+        "position": [
+          1000,
+          440
+        ]
+      },
+      {
+        "name": "Operations Alert (Teams)",
+        "type": "n8n-nodes-base.microsoftTeams",
+        "position": [
+          1220,
+          440
+        ]
+      }
+    ],
+    "connections": {
+      "Incoming Business Event": {
+        "main": [
+          [
+            {
+              "node": "Signature & Event Key (Design)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Signature & Event Key (Design)": {
+        "main": [
+          [
+            {
+              "node": "Duplicate Lookup (Redis)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Duplicate Lookup (Redis)": {
+        "main": [
+          [
+            {
+              "node": "Validation Decision",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Validation Decision": {
+        "main": [
+          [
+            {
+              "node": "Batch Processing",
+              "type": "main",
+              "index": 0
+            }
+          ],
+          [
+            {
+              "node": "Exception Queue (Postgres)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Batch Processing": {
+        "main": [
+          [
+            {
+              "node": "ERP Update Request",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "ERP Update Request": {
+        "main": [
+          [
+            {
+              "node": "Audit Record (Postgres)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      },
+      "Exception Queue (Postgres)": {
+        "main": [
+          [
+            {
+              "node": "Operations Alert (Teams)",
+              "type": "main",
+              "index": 0
+            }
+          ]
+        ]
+      }
+    }
+  };
   var activeN8n = null;
   var n8nImported = false;
   function prettyNodeType(t) {
@@ -388,12 +554,17 @@
     activeN8n = graph;
     $('n8nError').hidden = true;
     $('n8nWorkflowName').textContent = graph.name;
+    var enterprise = !imported && raw.source === 'sanitized-architecture';
     $('n8nWorkflowDescription').textContent = imported
-      ? 'Locally loaded n8n JSON. Your file has not been uploaded or published.'
+      ? 'Locally loaded workflow JSON: topology only. No file upload.'
+      : enterprise
+      ? 'Based on a real, inactive n8n export. Credentials and private settings removed; execution is not validated.'
       : 'Runnable, credential-free n8n sample. Download and import into a lab instance.';
+    $('n8nTracePanel').hidden = !enterprise;
+    $('n8nTraceResult').textContent = 'Select a scenario and highlight its illustrative path.';
     $('n8nNodes').textContent = String(graph.nodes.length);
     $('n8nConnections').textContent = String(graph.edges.length);
-    $('n8nSource').textContent = imported ? 'Local JSON import' : 'Reference workflow';
+    $('n8nSource').textContent = imported ? 'Local JSON import' : enterprise ? 'Sanitized design' : 'Runnable example';
 
     var minX = Math.min.apply(null, graph.nodes.map(n => n.position[0]));
     var maxX = Math.max.apply(null, graph.nodes.map(n => n.position[0]));
@@ -420,6 +591,9 @@
       var path=document.createElementNS('http://www.w3.org/2000/svg','path');
       path.setAttribute('d','M'+x1+' '+y1+' C'+(x1+bend)+' '+y1+','+(x2-bend)+' '+y2+','+x2+' '+y2);
       path.setAttribute('fill','none');path.setAttribute('stroke','#c49b71');path.setAttribute('stroke-width','2.3');
+      path.dataset.from = e.from;
+      path.dataset.to = e.to;
+      path.classList.add('n8n-edge');
       edgeSvg.appendChild(path);
     });
     graph.nodes.forEach(function (n, i) {
@@ -451,7 +625,32 @@
     reader.readAsText(file,'UTF-8');
     e.target.value='';
   });
-  $('n8nReset').addEventListener('click',function(){renderN8n(n8nReference,false);});
+
+  $('n8nPreset').addEventListener('change', function () {
+    renderN8n(this.value === 'enterprise' ? n8nEnterprise : n8nReference, false);
+  });
+  $('n8nReset').addEventListener('click',function(){
+    renderN8n($('n8nPreset').value === 'enterprise' ? n8nEnterprise : n8nReference,false);
+  });
+  $('n8nTrace').addEventListener('click',function(){
+    if(!activeN8n || n8nImported || $('n8nTracePanel').hidden) return;
+    var selected = $('n8nScenario').value;
+    var ids = selected === 'accepted'
+      ? ['node-0','node-1','node-2','node-3','node-4','node-5','node-6']
+      : ['node-0','node-1','node-2','node-3','node-7','node-8'];
+    var chosen = new Set(ids);
+    var nodes=Array.from($('n8nNodeLayer').querySelectorAll('button.n8n-node'));
+    nodes.forEach(function(n,i){n.classList.toggle('trace-visited',chosen.has('node-'+i));});
+    Array.from($('n8nEdges').querySelectorAll('path.n8n-edge')).forEach(function(path){
+      var a=path.dataset.from,b=path.dataset.to;
+      var ai=ids.indexOf(a),bi=ids.indexOf(b);
+      path.classList.toggle('trace-visited',ai>=0 && bi===ai+1);
+    });
+    $('n8nTraceResult').textContent = selected === 'accepted'
+      ? 'Illustrative accepted-event route: intake → validation → batch → ERP update → audit. The export does not prove these steps execute successfully.'
+      : 'Illustrative rejected-event route: intake → validation gate → exception queue → Teams alert. The export does not prove error handling works.';
+  });
+
   $('n8nSafeExport').addEventListener('click',function(){
     if(!activeN8n)return;
     var safe = {
@@ -462,7 +661,7 @@
     };
     downloadText('n8n-topology-redacted.json',JSON.stringify(safe,null,2),'application/json;charset=utf-8');
   });
-  renderN8n(n8nReference,false);
+  renderN8n(n8nEnterprise,false);
 
   // 03: Synthetic process engine. Every event is local and explicitly described as simulated.
   var workflowBusy = false, audit = [];
