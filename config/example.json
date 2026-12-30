@@ -1,0 +1,8 @@
+{
+  "scenario": "Fictional international organization",
+  "deviceCountAssumed": 200,
+  "platform": "Windows 10/11",
+  "pilotGroupId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "emergencyAccessUserId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "note": "These are local-preview IDs only. Use real IDs and qualified admin review before creating tenant objects."
+}
