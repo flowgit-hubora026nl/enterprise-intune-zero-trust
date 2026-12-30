@@ -1,0 +1,296 @@
+{
+  "name": "FlowORA • M365 / ERP Sync — SAFE DEMO WORKFLOW (No external calls)",
+  "nodes": [
+    {
+      "id": "demo-webhook",
+      "name": "Webhook | Synthetic Order",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        340
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "flowora-sandbox-orders",
+        "responseMode": "responseNode",
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-validate",
+      "name": "Validate Demo Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        340
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const raw = $input.first().json.body ?? {};\nconst catalog = {\n  'DEMO-1001': { sku: 'M365-BUSINESS', customer: 'Northstar Demo Ltd', unitPrice: 199 },\n  'DEMO-1002': { sku: 'DEVICE-SETUP', customer: 'Cedar Demo GmbH', unitPrice: 85 },\n  'DEMO-1003': { sku: 'ERP-SUPPORT', customer: 'Beacon Demo BV', unitPrice: 129 }\n};\nconst orderId = typeof raw.orderId === 'string' ? raw.orderId : '';\nconst scenario = raw.scenario === 'rejected' ? 'rejected' : 'accepted';\nconst quantity = Number(raw.quantity);\nconst validQuantity = Number.isInteger(quantity) && quantity >= 1 && quantity <= 5;\nconst valid = scenario === 'accepted' && Boolean(catalog[orderId]) && validQuantity;\nconst runId = 'DEMO-' + Date.now().toString(36).toUpperCase();\nreturn [{ json: {\n  runId,\n  demoOnly: true,\n  valid,\n  scenario,\n  orderId,\n  quantity: validQuantity ? quantity : null,\n  reason: valid ? null : (scenario === 'rejected' ? 'Intentional demo rejection' : 'Order ID or quantity is not allowed'),\n  order: valid ? {\n    orderId,\n    sku: catalog[orderId].sku,\n    customer: catalog[orderId].customer,\n    quantity,\n    unitPrice: catalog[orderId].unitPrice,\n    total: quantity * catalog[orderId].unitPrice,\n    currency: 'EUR'\n  } : null,\n  disclaimer: 'Synthetic records only. No Microsoft 365, ERP, Redis, Postgres or Teams calls.'\n}}];"
+      }
+    },
+    {
+      "id": "demo-if",
+      "name": "IF | Valid Demo Event",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        670,
+        340
+      ],
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{$json.valid}}",
+              "value2": true
+            }
+          ],
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          }
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-redis",
+      "name": "Redis Dedup | Mock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        910,
+        160
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first().json;\nreturn [{ json: { ...item, deduplication: {\n  mode: 'within-request-example',\n  duplicate: false,\n  persisted: false,\n  note: 'No Redis connection; demonstrate only. No cross-request dedupe.'\n}}}];"
+      }
+    },
+    {
+      "id": "demo-erp",
+      "name": "ERP Upsert | Mock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1130,
+        160
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first().json;\nconst o = item.order;\nreturn [{ json: {...item,\n  erp: {\n    provider: 'DEMO ERP (in-memory output only)',\n    operation: 'upsert preview',\n    recordId: 'ERP-' + o.orderId,\n    record: {orderId:o.orderId,sku:o.sku,quantity:o.quantity,total:o.total,currency:'EUR'},\n    persisted: false\n  }\n}}];"
+      }
+    },
+    {
+      "id": "demo-audit",
+      "name": "Postgres Audit | Mock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        160
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first().json;\nreturn [{json:{...item,audit:{\n  eventId:item.runId,\n  action:'ERP_UPSERT_PREVIEW',\n  outcome:'ACCEPTED',\n  createdAt:new Date().toISOString(),\n  persisted:false\n}}}];"
+      }
+    },
+    {
+      "id": "demo-teamssuccess",
+      "name": "Teams Card | Preview",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1570,
+        160
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first().json;\nconst o = item.order;\nreturn [{json:{...item, status:'accepted', teamsPreview:{\n  type:'AdaptiveCard preview',\n  channel:'FlowORA • Demo Operations',\n  title:'✅ ERP sync preview completed',\n  message:'Synthetic order '+o.orderId+' was processed in a demo-only pipeline.',\n  facts:[\n    {label:'Customer',value:o.customer},\n    {label:'Order',value:o.orderId},\n    {label:'Total',value:'€'+o.total.toFixed(2)},\n    {label:'Event',value:item.runId}\n  ],\n  sent:false\n}, disclaimer:'No real Teams message sent; all connected systems are mocked.'}}];"
+      }
+    },
+    {
+      "id": "demo-resp-accepted",
+      "name": "Respond | Accepted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1790,
+        160
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "demo-dlq",
+      "name": "Dead Letter | Mock",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        910,
+        510
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first().json;\nreturn [{json:{...item, status:'rejected', deadLetter:{\n  queue:'demo-dead-letter',\n  eventId:item.runId,\n  reason:item.reason || 'Unapproved input',\n  persisted:false\n}, audit:{\n  eventId:item.runId,\n  action:'REJECTED_EVENT_PREVIEW',\n  outcome:'REJECTED',\n  createdAt:new Date().toISOString(),\n  persisted:false\n}}}];"
+      }
+    },
+    {
+      "id": "demo-teamsincident",
+      "name": "Teams Incident | Preview",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1130,
+        510
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const item = $input.first().json;\nreturn [{json:{...item, teamsPreview:{\n  type:'AdaptiveCard preview',\n  channel:'FlowORA • Demo Operations',\n  title:'⚠️ ERP sync exception (demo)',\n  message:'A synthetic event was routed to the demo exception branch.',\n  facts:[{label:'Reason',value:item.reason},{label:'Event',value:item.runId}],\n  sent:false\n}, disclaimer:'No real Teams message sent; no external systems modified.'}}];"
+      }
+    },
+    {
+      "id": "demo-resp-rejected",
+      "name": "Respond | Rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1,
+      "position": [
+        1350,
+        510
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Webhook | Synthetic Order": {
+      "main": [
+        [
+          {
+            "node": "Validate Demo Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validate Demo Payload": {
+      "main": [
+        [
+          {
+            "node": "IF | Valid Demo Event",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IF | Valid Demo Event": {
+      "main": [
+        [
+          {
+            "node": "Redis Dedup | Mock",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Dead Letter | Mock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Redis Dedup | Mock": {
+      "main": [
+        [
+          {
+            "node": "ERP Upsert | Mock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ERP Upsert | Mock": {
+      "main": [
+        [
+          {
+            "node": "Postgres Audit | Mock",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Postgres Audit | Mock": {
+      "main": [
+        [
+          {
+            "node": "Teams Card | Preview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teams Card | Preview": {
+      "main": [
+        [
+          {
+            "node": "Respond | Accepted",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Dead Letter | Mock": {
+      "main": [
+        [
+          {
+            "node": "Teams Incident | Preview",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Teams Incident | Preview": {
+      "main": [
+        [
+          {
+            "node": "Respond | Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "none"
+  },
+  "active": false,
+  "pinData": {},
+  "tags": [],
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}
