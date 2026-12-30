@@ -87,3 +87,6 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
 .n8n-advanced[open]>summary{border-bottom:1px solid #e4ebe4;margin-bottom:15px}
 @media(max-width:850px){.n8n-studio-intro{flex-direction:column;align-items:flex-start}.n8n-iframe-shell{height:580px}}
 @media(max-width:570px){.n8n-studio-intro h3{font-size:22px}.n8n-iframe-shell{height:540px}}
+
+.n8n-studio-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:850px){.n8n-studio-actions{justify-content:flex-start}}
