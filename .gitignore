@@ -1,0 +1,14 @@
+# Never commit real tenant exports, secrets, log files or authentication material.
+artifacts/
+*.token
+*.secret
+.env
+.env.*
+*.log
+*.pfx
+*.pem
+*.key
+*.cer
+*.p12
+*.pfx
+.DS_Store
