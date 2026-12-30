@@ -1,0 +1,97 @@
+{
+  "name": "CSV Cleanup — n8n Reference Flow",
+  "nodes": [
+    {
+      "id": "manual-trigger",
+      "name": "Manual Trigger",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        180,
+        250
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "generate-demo-records",
+      "name": "Generate Sample Records",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        250
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "// Fictitious contacts for a safe, repeatable portfolio demonstration.\nconst rows = [\n {name:\" Alex Morgan \",email:\"ALEX@example.com\",company:\"Northstar\"},\n {name:\"Alex Morgan\",email:\"alex@example.com\",company:\"Northstar\"},\n {name:\"Sam Lee\",email:\" SAM@example.com \",company:\"Cedar\"},\n {name:\"Taylor Reed\",email:\"taylor@example.com\",company:\"Harbor\"},\n {name:\"Taylor Reed\",email:\"TAYLOR@example.com\",company:\"Harbor\"}\n];\nreturn rows.map(row => ({json: row}));"
+      }
+    },
+    {
+      "id": "normalize-deduplicate",
+      "name": "Normalize and Deduplicate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        720,
+        250
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const seen = new Set();\nconst result = [];\nfor (const item of $input.all()) {\n  const data = item.json;\n  const name = String(data.name || '').trim();\n  const email = String(data.email || '').trim().toLowerCase();\n  const company = String(data.company || '').trim();\n  if (!email || seen.has(email)) continue;\n  seen.add(email);\n  result.push({json:{name,email,company}});\n}\nreturn result;"
+      }
+    },
+    {
+      "id": "review-result",
+      "name": "Review Cleaned Data",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        250
+      ],
+      "parameters": {
+        "mode": "runOnceForAllItems",
+        "jsCode": "const records = $input.all().map(item => item.json);\nreturn [{json:{cleanedCount:records.length, records}}];"
+      }
+    }
+  ],
+  "connections": {
+    "Manual Trigger": {
+      "main": [
+        [
+          {
+            "node": "Generate Sample Records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Generate Sample Records": {
+      "main": [
+        [
+          {
+            "node": "Normalize and Deduplicate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize and Deduplicate": {
+      "main": [
+        [
+          {
+            "node": "Review Cleaned Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}
