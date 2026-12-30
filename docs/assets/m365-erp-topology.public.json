@@ -1,0 +1,175 @@
+{
+  "name": "M365 ↔ ERP Event Sync — Sanitized Architecture",
+  "description": "Based on a user-supplied inactive n8n export; structure only, execution not validated.",
+  "source": "sanitized-architecture",
+  "status": "architecture-review",
+  "nodes": [
+    {
+      "id": "public-1",
+      "name": "Incoming Business Event",
+      "type": "n8n-nodes-base.webhook",
+      "position": [
+        150,
+        280
+      ]
+    },
+    {
+      "id": "public-2",
+      "name": "Signature & Event Key (Design)",
+      "type": "n8n-nodes-base.code",
+      "position": [
+        360,
+        280
+      ]
+    },
+    {
+      "id": "public-3",
+      "name": "Duplicate Lookup (Redis)",
+      "type": "n8n-nodes-base.redis",
+      "position": [
+        570,
+        280
+      ]
+    },
+    {
+      "id": "public-4",
+      "name": "Validation Decision",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        790,
+        280
+      ]
+    },
+    {
+      "id": "public-5",
+      "name": "Batch Processing",
+      "type": "n8n-nodes-base.splitInBatches",
+      "position": [
+        1000,
+        190
+      ]
+    },
+    {
+      "id": "public-6",
+      "name": "ERP Update Request",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        1220,
+        190
+      ]
+    },
+    {
+      "id": "public-7",
+      "name": "Audit Record (Postgres)",
+      "type": "n8n-nodes-base.postgres",
+      "position": [
+        1440,
+        190
+      ]
+    },
+    {
+      "id": "public-8",
+      "name": "Exception Queue (Postgres)",
+      "type": "n8n-nodes-base.postgres",
+      "position": [
+        1000,
+        440
+      ]
+    },
+    {
+      "id": "public-9",
+      "name": "Operations Alert (Teams)",
+      "type": "n8n-nodes-base.microsoftTeams",
+      "position": [
+        1220,
+        440
+      ]
+    }
+  ],
+  "connections": {
+    "Incoming Business Event": {
+      "main": [
+        [
+          {
+            "node": "Signature & Event Key (Design)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature & Event Key (Design)": {
+      "main": [
+        [
+          {
+            "node": "Duplicate Lookup (Redis)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Duplicate Lookup (Redis)": {
+      "main": [
+        [
+          {
+            "node": "Validation Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validation Decision": {
+      "main": [
+        [
+          {
+            "node": "Batch Processing",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Exception Queue (Postgres)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Batch Processing": {
+      "main": [
+        [
+          {
+            "node": "ERP Update Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "ERP Update Request": {
+      "main": [
+        [
+          {
+            "node": "Audit Record (Postgres)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Exception Queue (Postgres)": {
+      "main": [
+        [
+          {
+            "node": "Operations Alert (Teams)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
