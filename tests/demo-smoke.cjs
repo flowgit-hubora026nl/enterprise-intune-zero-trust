@@ -50,6 +50,7 @@ const { pathToFileURL } = require('node:url');
   await page.locator('#n8nTrace').click();
   assert.equal(await page.locator('.n8n-node.trace-visited').count(), 6);
   assert.match(await page.locator('#n8nTraceResult').innerText(), /illustrative rejected-event route/i);
+  await page.locator('#panel-workflow').screenshot({ path: 'test-artifacts/m365-erp-n8n-architecture.png' });
   await page.locator('#n8nPreset').selectOption('csv');
   assert.equal(await page.locator('.n8n-node').count(), 4);
   assert.equal(await page.locator('#n8nConnections').innerText(), '3');
