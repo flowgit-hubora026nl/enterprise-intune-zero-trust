@@ -321,6 +321,149 @@
   loadCSV(sampleCSV, 'Sample dataset');
   $('csvClean').click();
 
+
+  // 03a: n8n JSON workflow explorer — metadata-only and entirely browser-local.
+  // Never publish the raw imported workflow: exports can contain credentials, headers,
+  // URLs, business names and sensitive parameters. We intentionally display only topology.
+  var n8nReference = {
+    name: 'CSV Cleanup — n8n Reference Flow',
+    nodes: [
+      { id: 'manual-trigger', name: 'Manual Trigger', type: 'n8n-nodes-base.manualTrigger', position: [180, 250] },
+      { id: 'generate-demo-records', name: 'Generate Sample Records', type: 'n8n-nodes-base.code', position: [440, 250] },
+      { id: 'normalize-deduplicate', name: 'Normalize and Deduplicate', type: 'n8n-nodes-base.code', position: [720, 250] },
+      { id: 'review-result', name: 'Review Cleaned Data', type: 'n8n-nodes-base.code', position: [1000, 250] }
+    ],
+    connections: {
+      'Manual Trigger': { main: [[{node:'Generate Sample Records', type:'main',index:0}]] },
+      'Generate Sample Records': { main: [[{node:'Normalize and Deduplicate', type:'main',index:0}]] },
+      'Normalize and Deduplicate': { main: [[{node:'Review Cleaned Data', type:'main',index:0}]] }
+    }
+  };
+  var activeN8n = null;
+  var n8nImported = false;
+  function prettyNodeType(t) {
+    var end = (t || '').split('.').pop();
+    var names = { manualTrigger:'Manual Trigger', webhook:'Webhook', code:'Code', httpRequest:'HTTP Request', set:'Edit Fields', if:'IF Condition', switch:'Switch', merge:'Merge', scheduleTrigger:'Schedule Trigger', microsoftOutlook:'Outlook', microsoftExcel:'Excel', googleSheets:'Google Sheets', noOp:'No-op' };
+    return names[end] || end.replace(/([A-Z])/g,' $1').replace(/^./, c => c.toUpperCase()) || 'Node';
+  }
+  function parseN8nGraph(obj) {
+    if (!obj || Array.isArray(obj) || !Array.isArray(obj.nodes) || typeof obj.connections !== 'object' || !obj.connections)
+      throw new Error('Unsupported file: choose a single n8n workflow JSON export.');
+    if (obj.nodes.length < 1 || obj.nodes.length > 150) throw new Error('Please use a workflow with 1–150 nodes.');
+    var nodes = obj.nodes.map(function (n, i) {
+      if (!n || typeof n.name !== 'string' || typeof n.type !== 'string')
+        throw new Error('Invalid node structure in this export.');
+      return {
+        id: 'node-' + i,
+        name: n.name.slice(0, 90),
+        type: n.type.slice(0, 150),
+        position: Array.isArray(n.position) && n.position.length >= 2 && n.position.slice(0,2).every(Number.isFinite)
+          ? [Number(n.position[0]), Number(n.position[1])] : [i * 260, 100]
+      };
+    });
+    var lookup = new Map(nodes.map(function (n) { return [n.name, n]; }));
+    if (lookup.size !== nodes.length) throw new Error('The workflow contains duplicate node names.');
+    var edges = [], keys = Object.keys(obj.connections || {}).slice(0,200);
+    keys.forEach(function (src) {
+      if (!lookup.has(src)) return;
+      var buckets = obj.connections[src];
+      if (!buckets || typeof buckets !== 'object') return;
+      Object.keys(buckets).slice(0,8).forEach(function (kind) {
+        var group = buckets[kind];
+        if (!Array.isArray(group)) return;
+        group.slice(0,12).forEach(function (output) {
+          if (!Array.isArray(output)) return;
+          output.slice(0,20).forEach(function (link) {
+            if (link && typeof link.node === 'string' && lookup.has(link.node) && edges.length < 300)
+              edges.push({ from: lookup.get(src).id, to: lookup.get(link.node).id });
+          });
+        });
+      });
+    });
+    return { name: String(obj.name || 'Unnamed n8n workflow').slice(0,100), nodes:nodes, edges:edges };
+  }
+  function renderN8n(raw, imported) {
+    var graph = parseN8nGraph(raw);
+    n8nImported = imported;
+    activeN8n = graph;
+    $('n8nError').hidden = true;
+    $('n8nWorkflowName').textContent = graph.name;
+    $('n8nWorkflowDescription').textContent = imported
+      ? 'Locally loaded n8n JSON. Your file has not been uploaded or published.'
+      : 'Runnable, credential-free n8n sample. Download and import into a lab instance.';
+    $('n8nNodes').textContent = String(graph.nodes.length);
+    $('n8nConnections').textContent = String(graph.edges.length);
+    $('n8nSource').textContent = imported ? 'Local JSON import' : 'Reference workflow';
+
+    var minX = Math.min.apply(null, graph.nodes.map(n => n.position[0]));
+    var maxX = Math.max.apply(null, graph.nodes.map(n => n.position[0]));
+    var minY = Math.min.apply(null, graph.nodes.map(n => n.position[1]));
+    var maxY = Math.max.apply(null, graph.nodes.map(n => n.position[1]));
+    var width = Math.min(Math.max(800, maxX-minX+380), 5000);
+    var height = Math.min(Math.max(290, maxY-minY+230), 3000);
+    var scaleX = width>1600 ? 1600/width : 1;
+    var scaleY = height>1000 ? 1000/height : 1;
+    width *= scaleX; height *= scaleY;
+    var positions = {};
+    graph.nodes.forEach(function (n) { positions[n.id] = { x: 52+(n.position[0]-minX)*scaleX, y: 58+(n.position[1]-minY)*scaleY }; });
+    var wrap = $('n8nCanvasWrap');
+    var nodeLayer = $('n8nNodeLayer'), edgeSvg = $('n8nEdges');
+    wrap.style.minHeight = Math.round(height) + 'px';
+    nodeLayer.style.width = Math.round(width) + 'px'; nodeLayer.style.height = Math.round(height) + 'px';
+    edgeSvg.setAttribute('width',String(width));edgeSvg.setAttribute('height',String(height));
+    edgeSvg.setAttribute('viewBox','0 0 '+width+' '+height);
+    edgeSvg.replaceChildren(); nodeLayer.replaceChildren();
+    graph.edges.forEach(function (e) {
+      var a = positions[e.from], b = positions[e.to];if(!a||!b)return;
+      var x1=a.x+178,y1=a.y+34,x2=b.x,y2=b.y+34;
+      var bend=Math.max(55,Math.abs(x2-x1)*.5);
+      var path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('d','M'+x1+' '+y1+' C'+(x1+bend)+' '+y1+','+(x2-bend)+' '+y2+','+x2+' '+y2);
+      path.setAttribute('fill','none');path.setAttribute('stroke','#c49b71');path.setAttribute('stroke-width','2.3');
+      edgeSvg.appendChild(path);
+    });
+    graph.nodes.forEach(function (n, i) {
+      var btn = document.createElement('button');btn.type='button';btn.className='n8n-node';
+      btn.style.left = positions[n.id].x+'px';btn.style.top=positions[n.id].y+'px';
+      var icon=document.createElement('span'); icon.className='n8n-node-icon';icon.textContent=prettyNodeType(n.type).slice(0,2).toUpperCase();
+      var txt=document.createElement('span');txt.className='n8n-node-text';
+      var title=document.createElement('strong');title.textContent=n.name;
+      var sub=document.createElement('small');sub.textContent=prettyNodeType(n.type);
+      txt.append(title,sub);btn.append(icon,txt);
+      btn.addEventListener('click',function(){
+        nodeLayer.querySelectorAll('button').forEach(b=>b.classList.remove('selected'));
+        btn.classList.add('selected');
+        $('n8nSelectedName').textContent = n.name;
+        $('n8nSelectedType').textContent = prettyNodeType(n.type)+' · '+n.type;
+        var incoming=graph.edges.filter(e=>e.to===n.id).length,outgoing=graph.edges.filter(e=>e.from===n.id).length;
+        $('n8nSelectedLinks').textContent = incoming+' incoming · '+outgoing+' outgoing connection'+(outgoing===1?'':'s');
+      });nodeLayer.appendChild(btn);if(i===0)btn.click();
+    });
+    wrap.scrollLeft=0;wrap.scrollTop=0;
+  }
+  function n8nIssue(s) {$('n8nError').textContent=s;$('n8nError').hidden=false;}
+  $('n8nImport').addEventListener('change',function(e){
+    var file=e.target.files && e.target.files[0];if(!file)return;
+    if(file.size>2*1024*1024){n8nIssue('Maximum file size is 2 MB.');e.target.value='';return;}
+    var reader=new FileReader();
+    reader.onload=function(){try{renderN8n(JSON.parse(String(reader.result)),true);}catch(err){n8nIssue(err.message||'Unable to read workflow.');}};
+    reader.onerror=function(){n8nIssue('Unable to read this file.');};
+    reader.readAsText(file,'UTF-8');
+    e.target.value='';
+  });
+  $('n8nReset').addEventListener('click',function(){renderN8n(n8nReference,false);});
+  $('n8nSafeExport').addEventListener('click',function(){
+    if(!activeN8n)return;
+    var safe = {
+      disclaimer:'Minimal n8n workflow topology only. Review node names, types and structure for private information before public sharing. Not an executable workflow.',
+      title:'Redacted workflow overview',
+      nodes:activeN8n.nodes.map(function(n,i){return {id:n.id,type:prettyNodeType(n.type),name:'Step '+String(i+1)};}),
+      connections:activeN8n.edges.slice()
+    };
+    downloadText('n8n-topology-redacted.json',JSON.stringify(safe,null,2),'application/json;charset=utf-8');
+  });
+  renderN8n(n8nReference,false);
+
   // 03: Synthetic process engine. Every event is local and explicitly described as simulated.
   var workflowBusy = false, audit = [];
   var presets = {
