@@ -1,0 +1,426 @@
+/* FlowORA Interactive Engineering Lab
+ * Standalone browser-only demonstrations. No network calls, telemetry or credentials.
+ * Sample security data and workflow events are synthetic.
+ */
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  var repo = 'https://github.com/flowgit-hubora026nl/enterprise-intune-zero-trust';
+  var today = new Date();
+  var pad = function (x) { return String(x).padStart(2, '0'); };
+  var dateLocal = today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate());
+
+  // Accessible tab navigation.
+  var tabs = Array.from(document.querySelectorAll('.demo-tab'));
+  function showTab(key, focus) {
+    tabs.forEach(function (b) {
+      var active = b.dataset.demo === key;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-selected', String(active));
+      b.tabIndex = active ? 0 : -1;
+      $('panel-' + b.dataset.demo).hidden = !active;
+      if (active && focus) b.focus();
+    });
+  }
+  tabs.forEach(function (b, i) {
+    b.addEventListener('click', function () { showTab(b.dataset.demo); });
+    b.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft' && e.key !== 'Home' && e.key !== 'End') return;
+      e.preventDefault();
+      var next = e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      showTab(tabs[next].dataset.demo, true);
+    });
+  });
+  document.querySelectorAll('[data-open-demo]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      showTab(b.dataset.openDemo);
+      $('laboratory').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
+  // 01: Synthetic endpoint compliance. All entities and findings are generated locally.
+  var first = ['Alex', 'Sam', 'Taylor', 'Jordan', 'Morgan', 'Cameron', 'Charlie', 'Avery', 'Reese', 'Quinn', 'Harper', 'Riley', 'Jamie', 'Robin', 'Casey', 'Drew'];
+  var last = ['Morgan', 'Lee', 'Nguyen', 'Brown', 'Jones', 'Taylor', 'Patel', 'Miller', 'Chen', 'Smith', 'Wilson', 'Garcia', 'Walker'];
+  var departments = ['Operations', 'Finance', 'Sales', 'Engineering', 'HR', 'Support'];
+  var locations = ['Amsterdam', 'London', 'Berlin', 'Dublin'];
+  var devices = Array.from({ length: 200 }, function (_, i) {
+    return {
+      id: 'WKS-' + String(i + 1).padStart(4, '0'),
+      owner: first[i % first.length] + ' ' + last[(i * 3 + Math.floor(i / 16)) % last.length],
+      dept: departments[(i * 7 + Math.floor(i / 7)) % departments.length],
+      location: locations[i % locations.length],
+      platform: i % 10 < 7 ? 'Windows 11' : (i % 10 < 9 ? 'iOS' : 'Android'),
+      encrypted: i >= 8,
+      currentOS: i < 8 || i >= 15,
+      defender: i % 11 !== 0
+    };
+  });
+  var selectedDevice = null;
+  function findings(d) {
+    var issues = [];
+    if ($('requireEncryption').checked && !d.encrypted) issues.push('Disk encryption missing');
+    if ($('requireOS').checked && !d.currentOS) issues.push('Outdated operating system');
+    if ($('requireDefender').checked && !d.defender) issues.push('Endpoint protection not verified');
+    return issues;
+  }
+  function detail(d) {
+    var target = $('deviceDetail');
+    target.replaceChildren();
+    var title = document.createElement('h4');
+    title.className = 'detail-title';
+    title.textContent = d.id + ' · ' + d.owner;
+    target.appendChild(title);
+    var list = document.createElement('ul');
+    list.className = 'detail-list';
+    var fields = [
+      ['Platform', d.platform],
+      ['Department', d.dept + ' · ' + d.location],
+      ['Encryption', d.encrypted ? 'Reported enabled' : 'Not reported'],
+      ['OS version', d.currentOS ? 'Current' : 'Outdated'],
+      ['Protection', d.defender ? 'Reported healthy' : 'Review required'],
+      ['Scenario', findings(d).length ? findings(d).join('; ') : 'Compliant with selected criteria']
+    ];
+    fields.forEach(function (entry) {
+      var li = document.createElement('li');
+      var b = document.createElement('strong');
+      b.textContent = entry[0] + ': ';
+      li.appendChild(b);
+      li.appendChild(document.createTextNode(entry[1]));
+      list.appendChild(li);
+    });
+    target.appendChild(list);
+  }
+  function renderDevices() {
+    var search = $('deviceSearch').value.toLowerCase().trim();
+    var filter = $('deviceFilter').value;
+    var risk = devices.filter(function (d) { return findings(d).length > 0; }).length;
+    $('metric-compliant').textContent = String(200 - risk);
+    $('metric-risk').textContent = String(risk);
+    $('metric-compliance-rate').textContent = ((200 - risk) / 2).toFixed(1) + '% under current scenario';
+    $('scenarioRiskCount').textContent = String(risk);
+    $('scenarioProgress').style.width = (risk / 2) + '%';
+    var list = devices.filter(function (d) {
+      var matches = (d.id + ' ' + d.owner + ' ' + d.dept + ' ' + d.platform).toLowerCase().includes(search);
+      return matches && (filter === 'all' || (filter === 'risk' && findings(d).length) || (filter === 'ok' && !findings(d).length));
+    });
+    var node = $('deviceList');
+    node.replaceChildren();
+    list.slice(0, 15).forEach(function (d) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'device-row' + (d.id === selectedDevice ? ' selected' : '');
+      row.setAttribute('aria-label', 'Inspect ' + d.id + ' for ' + d.owner);
+      var avatar = document.createElement('span');
+      avatar.className = 'device-avatar';
+      avatar.textContent = d.owner.split(' ').map(function (w) { return w[0]; }).slice(0, 2).join('');
+      var meta = document.createElement('span');
+      meta.className = 'device-meta';
+      var name = document.createElement('strong');
+      name.textContent = d.id + ' · ' + d.owner;
+      var note = document.createElement('small');
+      note.textContent = d.platform + ' · ' + d.dept;
+      meta.append(name, note);
+      var chip = document.createElement('span');
+      chip.className = 'status-chip' + (findings(d).length ? ' risk' : '');
+      chip.textContent = findings(d).length ? 'Review' : 'Compliant';
+      row.append(avatar, meta, chip);
+      row.addEventListener('click', function () { selectedDevice = d.id; detail(d); renderDevices(); });
+      node.appendChild(row);
+    });
+    if (!list.length) {
+      var empty = document.createElement('div');
+      empty.className = 'detail-empty';
+      empty.textContent = 'No devices match this filter.';
+      node.appendChild(empty);
+    }
+    $('devicePagination').textContent = 'Showing ' + Math.min(list.length, 15) + ' of ' + list.length + ' matching synthetic endpoints.';
+    var selected = devices.find(function (d) { return d.id === selectedDevice; });
+    if (selected) detail(selected);
+  }
+  ['deviceSearch', 'deviceFilter', 'requireEncryption', 'requireOS', 'requireDefender'].forEach(function (id) {
+    $(id).addEventListener(id === 'deviceSearch' ? 'input' : 'change', renderDevices);
+  });
+  renderDevices();
+
+  // 02: Genuine in-browser CSV parsing, normalization, deduplication and export.
+  var sampleCSV = 'Name,Email,Company,Country\n" Alex Morgan ","ALEX@example.com","Northstar Co","NL"\n"Alex Morgan","alex@example.com","Northstar Co","NL"\n"Sam Lee"," sam.lee@example.com ","Cedar Labs","UK"\n"Avery Cole","not-an-email","Beacon Studio","US"\n"Jamie Park","jamie@example.com","Acme Group","DE"\n"Jamie Park","JAMIE@example.com","Acme Group","DE"\n"Taylor Reed","taylor@example.com","Beacon Studio","NL"\n"Robin Fox","robin@example.com","Maple Works","FR"\n';
+  var original = null, cleaned = null, activeHeaders = [];
+  function delimiterOf(text) {
+    var firstLine = text.split(/\r\n|\n|\r/)[0] || '';
+    var options = [',', ';', '\t'];
+    function countSep(line, sep) {
+      var quote = false, n = 0;
+      for (var i = 0; i < line.length; i++) {
+        if (line[i] === '"') {
+          if (quote && line[i + 1] === '"') i++; else quote = !quote;
+        } else if (line[i] === sep && !quote) n++;
+      }
+      return n;
+    }
+    return options.reduce(function (a, b) { return countSep(firstLine, b) > countSep(firstLine, a) ? b : a; });
+  }
+  function parseCSV(text) {
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+    var sep = delimiterOf(text), rows = [], row = [], cell = '', quoted = false;
+    for (var i = 0; i < text.length; i++) {
+      var c = text[i];
+      if (quoted) {
+        if (c === '"') {
+          if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false;
+        } else cell += c;
+      } else {
+        if (c === '"' && cell === '') quoted = true;
+        else if (c === sep) { row.push(cell); cell = ''; }
+        else if (c === '\n' || c === '\r') {
+          if (c === '\r' && text[i + 1] === '\n') i++;
+          row.push(cell); if (row.some(function (x) { return x.trim(); })) rows.push(row);
+          row = []; cell = '';
+          if (rows.length > 5001) throw new Error('Maximum 5,000 data rows supported.');
+        } else cell += c;
+      }
+    }
+    if (quoted) throw new Error('Malformed CSV: an enclosed quote was never closed.');
+    row.push(cell);
+    if (row.some(function (x) { return x.trim(); })) rows.push(row);
+    if (rows.length < 2) throw new Error('Add a header row and at least one data row.');
+    if (rows.length > 5001) throw new Error('Maximum 5,000 data rows supported.');
+    var headers = rows[0].map(function (x) { return x.trim(); });
+    if (headers.some(function (x) { return !x; }) || new Set(headers.map(function (x) { return x.toLowerCase(); })).size !== headers.length)
+      throw new Error('Column names must be nonempty and unique.');
+    var data = rows.slice(1).map(function (cells, i) {
+      if (cells.length > headers.length || (cells.length !== headers.length && cells.some(function (x) { return x.trim(); })))
+        throw new Error('Column count mismatch on CSV row ' + (i + 2) + '.');
+      while (cells.length < headers.length) cells.push('');
+      return cells.slice(0, headers.length);
+    });
+    return { headers: headers, rows: data };
+  }
+  function showError(message) {
+    $('csvError').hidden = !message;
+    $('csvError').textContent = message || '';
+  }
+  function makeTable(id, csv) {
+    var table = $(id);
+    table.replaceChildren();
+    if (!csv || !csv.rows.length) {
+      var body = document.createElement('tbody');
+      var tr = document.createElement('tr');
+      var td = document.createElement('td');
+      td.className = 'empty-cell';
+      td.textContent = csv ? 'No data rows remain after cleanup.' : 'No results yet.';
+      tr.appendChild(td); body.appendChild(tr); table.appendChild(body);
+      return;
+    }
+    var thead = document.createElement('thead'), headrow = document.createElement('tr');
+    csv.headers.forEach(function (h) { var th = document.createElement('th'); th.textContent = h; headrow.appendChild(th); });
+    thead.appendChild(headrow); table.appendChild(thead);
+    var tbody = document.createElement('tbody');
+    csv.rows.slice(0, 25).forEach(function (r) {
+      var tr = document.createElement('tr');
+      r.forEach(function (value) { var td = document.createElement('td'); td.textContent = value; tr.appendChild(td); });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+  }
+  function loadCSV(text, name) {
+    try {
+      showError('');
+      if (new Blob([text]).size > 2 * 1024 * 1024) throw new Error('File is too large. Maximum 2 MB.');
+      original = parseCSV(text);
+      activeHeaders = original.headers;
+      cleaned = null;
+      var key = $('csvKey');
+      key.replaceChildren();
+      activeHeaders.forEach(function (h) {
+        var option = document.createElement('option');
+        option.value = h; option.textContent = h;
+        key.appendChild(option);
+      });
+      var email = activeHeaders.find(function (h) { return h.toLowerCase().includes('email'); });
+      if (email) key.value = email;
+      $('csvClean').disabled = false;
+      $('csvDownload').disabled = true;
+      $('csvStatus').textContent = name + ' loaded · ' + original.rows.length + ' rows, ' + original.headers.length + ' columns.';
+      $('beforeCount').textContent = original.rows.length + ' original records';
+      $('afterCount').textContent = 'Run cleanup to see changes';
+      $('savedRows').textContent = '—';
+      makeTable('beforeTable', original);
+      makeTable('afterTable', null);
+    } catch (e) {
+      original = null; cleaned = null;
+      $('csvClean').disabled = true; $('csvDownload').disabled = true;
+      showError(e.message || 'Unable to parse this CSV.');
+      $('csvStatus').textContent = 'Could not load data.';
+    }
+  }
+  $('sampleCsv').addEventListener('click', function () { loadCSV(sampleCSV, 'Sample dataset'); });
+  $('csvFile').addEventListener('change', function (event) {
+    var file = event.target.files && event.target.files[0];
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { showError('File is too large. Maximum 2 MB.'); return; }
+    var reader = new FileReader();
+    reader.onload = function () { loadCSV(String(reader.result), file.name); };
+    reader.onerror = function () { showError('This file could not be opened.'); };
+    reader.readAsText(file, 'UTF-8');
+    event.target.value = '';
+  });
+  $('csvClean').addEventListener('click', function () {
+    if (!original) return;
+    var trim = $('csvTrim').checked, normalize = $('csvNormalize').checked, dedup = $('csvDedup').checked;
+    var keyIndex = activeHeaders.indexOf($('csvKey').value), emailIndices = [];
+    activeHeaders.forEach(function (h, i) { if (h.toLowerCase().includes('email')) emailIndices.push(i); });
+    var seen = new Set(), changed = 0, duplicates = 0;
+    var result = [];
+    original.rows.forEach(function (row) {
+      var clean = row.map(function (v, i) {
+        var out = trim ? v.trim() : v;
+        if (normalize && emailIndices.includes(i)) out = out.toLowerCase();
+        if (out !== v) changed++;
+        return out;
+      });
+      var key = keyIndex < 0 ? clean.join('\u001f') : clean[keyIndex].trim().toLowerCase();
+      // Empty keys are not merged; different missing IDs may represent separate records.
+      if (dedup && key && seen.has(key)) { duplicates++; return; }
+      if (key) seen.add(key);
+      result.push(clean);
+    });
+    cleaned = { headers: original.headers.slice(), rows: result };
+    makeTable('afterTable', cleaned);
+    $('afterCount').textContent = result.length + ' cleaned records · showing up to 25';
+    $('savedRows').textContent = duplicates + ' removed';
+    $('csvStatus').textContent = result.length + ' records ready · ' + duplicates + ' duplicates removed · ' + changed + ' cells normalized.';
+    $('csvDownload').disabled = false;
+    showError('');
+  });
+  function escapeFormula(s) {
+    // OWASP-style spreadsheet injection mitigation: do not allow formula-like cells on export.
+    // Includes leading ASCII control characters that might be ignored by spreadsheet software.
+    if (/^[\s\x00-\x1f]*[=+\-@]/.test(s)) return "'" + s;
+    return s;
+  }
+  function toCSV(data) {
+    function cell(v) {
+      var safe = escapeFormula(String(v));
+      return '"' + safe.replace(/"/g, '""') + '"';
+    }
+    return [data.headers.map(cell).join(','), ...data.rows.map(function (r) { return r.map(cell).join(','); })].join('\r\n');
+  }
+  function downloadText(name, text, mime) {
+    var blob = new Blob([text], { type: mime });
+    var link = document.createElement('a');
+    var url = URL.createObjectURL(blob);
+    link.href = url; link.download = name;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+  $('csvDownload').addEventListener('click', function () {
+    if (cleaned) downloadText('flowora-cleaned-data.csv', '\uFEFF' + toCSV(cleaned), 'text/csv;charset=utf-8');
+  });
+  loadCSV(sampleCSV, 'Sample dataset');
+  $('csvClean').click();
+
+  // 03: Synthetic process engine. Every event is local and explicitly described as simulated.
+  var workflowBusy = false, audit = [];
+  var presets = {
+    onboard: [
+      ['Validate request', 'Confirm authorized scope and effective date'],
+      ['Create Entra identity', 'Dry-run identity creation and uniqueness check'],
+      ['Assign access plan', 'Simulate department-based group / license mapping'],
+      ['Prepare collaboration', 'Simulate Microsoft Teams and mailbox prerequisites'],
+      ['Record approval and handover', 'Produce a reviewable completion event']
+    ],
+    offboard: [
+      ['Validate departure', 'Confirm approval and retention requirements'],
+      ['Block sign-in', 'Simulate disabling the identity'],
+      ['Revoke sessions', 'Simulate access token/session revocation'],
+      ['Plan data handover', 'Simulate mailbox and file ownership transition'],
+      ['Finalize audit', 'Simulate device recovery and license reclamation']
+    ]
+  };
+  $('workflowStart').value = dateLocal;
+  function writeLog() {
+    $('workflowLog').textContent = audit.length
+      ? audit.map(function (a) { return '[' + a.time + '] ' + a.message; }).join('\n')
+      : 'Ready for your first demonstration.';
+    $('workflowLog').scrollTop = $('workflowLog').scrollHeight;
+  }
+  function logEvent(message) {
+    audit.push({ time: new Date().toLocaleTimeString('en-GB', { hour12: false }), message: message, simulated: true });
+    writeLog();
+  }
+  function drawSteps(type, completeIndex, currentIndex) {
+    var list = $('workflowSteps');
+    list.replaceChildren();
+    presets[type].forEach(function (step, index) {
+      var li = document.createElement('li');
+      if (index <= completeIndex) li.className = 'done';
+      else if (index === currentIndex) li.className = 'running';
+      var no = document.createElement('span');
+      no.className = 'step-number';
+      no.textContent = index <= completeIndex ? '✓' : String(index + 1);
+      var txt = document.createElement('div'), title = document.createElement('strong'), sub = document.createElement('small');
+      title.textContent = step[0]; sub.textContent = step[1];
+      txt.append(title, sub); li.append(no, txt); list.appendChild(li);
+    });
+  }
+  drawSteps('onboard', -1, -1);
+  $('workflowType').addEventListener('change', function () {
+    if (!workflowBusy) drawSteps(this.value, -1, -1);
+  });
+  $('workflowForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (workflowBusy) return;
+    var type = $('workflowType').value;
+    var name = $('workflowName').value.trim().replace(/\s+/g, ' ');
+    var team = $('workflowTeam').value, date = $('workflowStart').value;
+    if (name.length < 2 || !date) {
+      $('workflowError').textContent = 'Please provide a name and a valid effective date.';
+      $('workflowError').hidden = false;
+      return;
+    }
+    $('workflowError').hidden = true;
+    workflowBusy = true; audit = [];
+    $('workflowRun').disabled = true; $('workflowExport').disabled = true;
+    $('workflowState').textContent = 'RUNNING';
+    $('workflowSubtitle').textContent = (type === 'onboard' ? 'Onboarding' : 'Offboarding') + ' · ' + team + ' · ' + date;
+    logEvent('SIMULATED request started for ' + name + ' (' + team + ')');
+    logEvent('No Graph API calls; no user or tenant changes.');
+    var index = 0;
+    function next() {
+      if (index >= presets[type].length) {
+        workflowBusy = false;
+        $('workflowRun').disabled = false; $('workflowExport').disabled = false;
+        $('workflowState').textContent = 'COMPLETE (DEMO)';
+        $('workflowSubtitle').textContent = 'All ' + presets[type].length + ' simulated stages complete. No live changes.';
+        logEvent('SIMULATED workflow complete. Review would precede any live implementation.');
+        return;
+      }
+      drawSteps(type, index - 1, index);
+      logEvent('PREVIEW: ' + presets[type][index][0]);
+      window.setTimeout(function () {
+        logEvent('SIMULATED OK: ' + presets[type][index][1]);
+        drawSteps(type, index, -1);
+        index++;
+        window.setTimeout(next, 220);
+      }, 420);
+    }
+    next();
+  });
+  $('workflowExport').addEventListener('click', function () {
+    if (!audit.length || workflowBusy) return;
+    var output = {
+      disclaimer: 'Synthetic portfolio demo. No real Microsoft 365 actions performed.',
+      workflow: $('workflowType').value,
+      department: $('workflowTeam').value,
+      effectiveDate: $('workflowStart').value,
+      eventCount: audit.length,
+      events: audit.slice()
+    };
+    downloadText('flowora-simulated-audit.json', JSON.stringify(output, null, 2), 'application/json;charset=utf-8');
+  });
+
+  // The site deliberately does not collect analytics, set cookies, or call third-party services.
+  window.FlowORADemo = Object.freeze({ version: '1.0', portfolioRepository: repo, connectedToTenant: false });
+})();
