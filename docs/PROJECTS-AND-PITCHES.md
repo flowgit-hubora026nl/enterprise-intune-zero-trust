@@ -69,21 +69,25 @@ Formula-like exported cells are escaped to mitigate spreadsheet injection.
 **The challenge:** Companies often want repeatable business automations but need to understand
 what each workflow does, where data travels and what safeguards exist before granting access.
 
-**What you can try:** Explore a real n8n workflow definition with a node-by-node diagram.
-Download the credential-free, importable reference workflow: it generates synthetic records,
-normalizes emails and removes duplicates in n8n. You can also load your own local n8n JSON
-export to inspect its node structure without uploading it or connecting to a production account.
+**What you can try:** Inspect a sanitized nine-node M365 ↔ ERP integration architecture
+based on a business-owned n8n export. Click each integration step and trace an example accepted
+or rejected event without connecting to production. Switch to a separate, runnable CSV-cleanup
+reference workflow, which generates synthetic records, normalizes emails and removes duplicates.
+You can also load a local n8n JSON export to inspect its topology without uploading it.
 
 **My approach:** Map the business process, approve inputs and expected results, design safe
 failure handling, validate using synthetic test records, then deploy only with documented
 scope and access controls.
 
-**Scope note:** The included n8n flow is an independent example, not a workflow exported
-from my private n8n account or a client engagement. The public website does not execute
-n8n or connect to live credentials. Real account exports would require sanitization
-and explicit approval before publication.
+**Scope note:** The M365/ERP architecture originated from my own n8n export, but it was
+inactive, includes unfinished settings and has not been validated in production. Its public
+diagram removes identifiers, credentials and execution parameters. The independent CSV sample
+is runnable in an n8n lab, but is not evidence of live ERP synchronization. No paid client
+work or verified outcomes are claimed.
 
-**Service concept:** n8n automation discovery and fixed-scope workflow build / improvement.
+**Service concept:** n8n automation architecture review, fixed-scope workflow build / improvement and safe integration testing.
+
+[Read the detailed M365 / ERP case study](CASE-STUDY-N8N-M365-ERP.md).
 
 ---
 
