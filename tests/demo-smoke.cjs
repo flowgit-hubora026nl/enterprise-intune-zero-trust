@@ -42,6 +42,8 @@ const { pathToFileURL } = require('node:url');
   await page.locator('#panel-csv').screenshot({ path: 'test-artifacts/csv-cleanup-demo.png' });
 
   await page.locator('#tab-workflow').click();
+  assert(await page.locator('.n8n-iframe-shell iframe').count() === 1, 'Studio should appear in the portfolio');
+  await page.locator('.n8n-advanced summary').click();
   assert.match(await page.locator('#n8nWorkflowName').innerText(), /M365.*ERP/);
   assert.equal(await page.locator('.n8n-node').count(), 9);
   assert.equal(await page.locator('#n8nConnections').innerText(), '8');
@@ -83,6 +85,46 @@ const { pathToFileURL } = require('node:url');
   const noOverflow = await mobile.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 3);
   assert(noOverflow, 'Horizontal overflow detected on mobile viewport');
   await mobile.screenshot({ path: 'test-artifacts/flowora-mobile.png', fullPage: true });
+
+
+  // Dedicated full-screen n8n-style architecture explorer.
+  const studio = await browser.newPage({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 });
+  studio.on('pageerror', e => errors.push('studio: ' + e.message));
+  studio.on('request', req => { if (/^https?:/i.test(req.url())) errors.push('Outbound studio request: ' + req.url()); });
+  await studio.goto(pathToFileURL(path.resolve(__dirname, '../docs/n8n-studio.html')).href, { waitUntil: 'load' });
+  assert.match(await studio.title(), /Workflow Editor/);
+  assert.equal(await studio.locator('.flow-node').count(), 9);
+  assert.equal(await studio.locator('.connection').count(), 8);
+  await studio.locator('.flow-node[data-node="3"]').click();
+  assert.match(await studio.locator('#inspectName').innerText(), /Validation Decision/);
+  assert.match(await studio.locator('#inspectStatus').innerText(), /not verified|no verified/i);
+  await studio.locator('#closeInspector').click();
+  await studio.locator('#zoomIn').click();
+  assert.notEqual(await studio.locator('#zoomValue').innerText(), '100%');
+  await studio.locator('#fitView').click();
+  await studio.locator('#scenarioSelect').selectOption('rejected');
+  await studio.locator('#runScenario').click();
+  await studio.locator('.flow-node.visited').first().waitFor();
+  await studio.locator('#runScenario').waitFor({ state: 'visible' });
+  await studio.waitForFunction(() => !document.getElementById('runScenario').disabled, null, {timeout: 6000});
+  assert.equal(await studio.locator('.flow-node.visited').count(), 6);
+  await studio.locator('[data-view="executions"]').click();
+  assert.match(await studio.locator('#historyJson').innerText(), /SIMULATED/);
+  await studio.locator('[data-view="editor"]').click();
+  await studio.locator('#workflowSelect').selectOption('csv');
+  assert.equal(await studio.locator('.flow-node').count(), 4);
+  await studio.locator('#importFile').setInputFiles('docs/assets/reference-n8n-csv-cleanup.json');
+  assert.equal(await studio.locator('#workflowSelect').inputValue(), 'local');
+  assert.equal(await studio.locator('.flow-node').count(), 4);
+  await studio.locator('#workflowSelect').selectOption('enterprise');
+  await studio.screenshot({path:'test-artifacts/n8n-studio-desktop.png',fullPage:true});
+  const studioMobile = await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+  studioMobile.on('pageerror', e => errors.push('studio-mobile: '+e.message));
+  await studioMobile.goto(pathToFileURL(path.resolve(__dirname,'../docs/n8n-studio.html')).href,{waitUntil:'load'});
+  assert.equal(await studioMobile.locator('.flow-node').count(),9);
+  const mobileOverflow = await studioMobile.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 3);
+  assert(mobileOverflow,'n8n studio has unexpected horizontal page overflow');
+  await studioMobile.screenshot({path:'test-artifacts/n8n-studio-mobile.png',fullPage:true});
 
   assert.deepEqual(errors, [], 'Browser errors or unexpected network requests');
   await browser.close();
