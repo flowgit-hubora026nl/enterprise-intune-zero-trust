@@ -69,3 +69,21 @@ button,input,select{font:inherit}button{cursor:pointer}button:disabled{cursor:no
 .n8n-trace-panel[hidden]{display:none}
 @media(max-width:850px){.n8n-trace-panel{grid-template-columns:1fr}.n8n-trace-result{grid-column:1}}
 @media(max-width:570px){.n8n-actions select,.n8n-trace-actions select{max-width:100%;width:100%}.n8n-trace-actions{align-items:stretch;flex-direction:column}.n8n-trace-actions button{width:100%}}
+
+
+/* n8n studio integration: large, usable editor preview without the old cramped graph. */
+.n8n-studio-intro{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:4px 2px 18px}
+.n8n-studio-intro>div{max-width:660px}
+.n8n-studio-intro h3{margin:5px 0 7px;font-size:26px;letter-spacing:-.04em}
+.n8n-studio-intro p:not(.overline){font-size:12px;line-height:1.75;color:#7a9188;margin:0}
+.n8n-studio-intro .button{flex-shrink:0}
+.n8n-iframe-shell{width:100%;height:650px;border:1px solid #e6e1e3;border-radius:13px;overflow:hidden;background:#fbfaf8;box-shadow:0 12px 40px #36333b10}
+.n8n-iframe-shell iframe{height:100%;width:100%;display:block;border:0}
+.n8n-iframe-footnote{font-size:11px;color:#85988d;margin:13px 0 25px;line-height:1.6}
+.n8n-iframe-footnote a{color:#246f5d;text-decoration:underline}
+.n8n-advanced{border:1px solid #e4ebe4;border-radius:11px;background:#fcfdfc;padding:0 14px 14px}
+.n8n-advanced>summary{cursor:pointer;font-size:12px;color:#496b5e;padding:15px 3px;font-weight:800}
+.n8n-advanced>summary span{float:right}
+.n8n-advanced[open]>summary{border-bottom:1px solid #e4ebe4;margin-bottom:15px}
+@media(max-width:850px){.n8n-studio-intro{flex-direction:column;align-items:flex-start}.n8n-iframe-shell{height:580px}}
+@media(max-width:570px){.n8n-studio-intro h3{font-size:22px}.n8n-iframe-shell{height:540px}}
