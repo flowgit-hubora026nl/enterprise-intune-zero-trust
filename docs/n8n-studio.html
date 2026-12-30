@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f8f7f5">
+  <meta name="description" content="FlowORA's interactive n8n-style architecture explorer, built around an anonymized 9-node M365 to ERP workflow. Safe read-only preview.">
+  <title>Workflow Editor — FlowORA n8n Showcase</title>
+  <link rel="stylesheet" href="./assets/n8n-studio.css">
+  <script defer src="./assets/n8n-studio.js"></script>
+</head>
+<body>
+  <a class="skip" href="#canvas">Skip to workflow canvas</a>
+  <div class="app">
+    <aside class="rail" aria-label="Studio navigation">
+      <a class="rail-brand" href="./index.html#laboratory" title="Back to FlowORA" aria-label="Back to FlowORA">f<span>.</span></a>
+      <button class="rail-btn active" type="button" title="Workflows" aria-label="Workflows"><span>⤳</span></button>
+      <button class="rail-btn" id="railInfo" type="button" title="About this showcase" aria-label="About this showcase"><span>ⓘ</span></button>
+      <span class="rail-space"></span>
+      <a class="rail-btn rail-home" href="./index.html#laboratory" title="Return to portfolio" aria-label="Return to portfolio"><span>↖</span></a>
+    </aside>
+    <div class="frame">
+      <div class="topline"><span class="topline-left"><span class="orange-pulse"></span> FLOWORA WORKFLOW STUDIO <span class="trail">/</span> INDEPENDENT PORTFOLIO</span><span class="topline-right">Read-only visualization <span class="toplock">⌑</span> No production access</span></div>
+      <header class="app-header">
+        <div class="head-left">
+          <a class="breadcrumb" href="./index.html#laboratory">Workflows</a><span class="chev">›</span>
+          <div class="workflow-head">
+            <h1 id="studioTitle">M365 ↔ ERP Event Sync</h1>
+            <div class="head-sub"><span id="studioSubtitle">9 nodes · sanitized from a private export</span><span class="head-separator">•</span><span>FlowORA demo workspace</span></div>
+          </div>
+        </div>
+        <div class="head-actions"><span class="state-off"><span></span> Inactive design</span><span class="head-divider"></span><button class="ghost small" id="studioInfo" type="button">ⓘ About</button><a class="source" href="https://github.com/flowgit-hubora026nl/enterprise-intune-zero-trust" target="_blank" rel="noopener noreferrer">Source ↗</a></div>
+      </header>
+      <div class="editor-tabs"><div class="tabset"><button type="button" class="view-tab selected" data-view="editor">Editor</button><button type="button" class="view-tab" data-view="executions">Executions <span class="demo-label">DEMO</span></button></div><div class="tab-aside">No n8n account connected · browser-only</div></div>
+      <div class="canvas-wrap" id="canvas">
+        <div class="canvas-top">
+          <div class="canvas-title"><span class="tiny-icon">⌘</span> <strong>Workflow canvas</strong><span> / </span><span id="canvasMode">M365 / ERP architecture</span></div>
+          <div class="tool-group">
+            <label for="workflowSelect" class="sr-only">Select example workflow</label>
+            <select id="workflowSelect"><option value="enterprise">M365 ↔ ERP Sync</option><option value="csv">CSV Data Cleanup</option></select>
+            <button type="button" id="importButton" class="tool-action">⇧ Import JSON</button>
+            <input id="importFile" type="file" accept=".json,application/json" hidden>
+          </div>
+        </div>
+        <main class="canvas-main" id="canvasMain" aria-label="Interactive n8n-style workflow canvas" tabindex="0">
+          <div id="world" class="world">
+            <svg id="connections" class="connections" aria-hidden="true"></svg>
+            <div id="nodes" class="nodes"></div>
+          </div>
+          <div class="canvas-stamp"><span class="stamp-dot"></span> ARCHITECTURE PREVIEW <span class="sep">/</span> NOT LIVE N8N</div>
+          <div class="bottom-tools">
+            <button type="button" id="zoomOut" aria-label="Zoom out" title="Zoom out">−</button>
+            <span id="zoomValue">100%</span>
+            <button type="button" id="zoomIn" aria-label="Zoom in" title="Zoom in">+</button>
+            <span class="tools-divider"></span>
+            <button type="button" id="fitView" title="Fit all workflow nodes into view">⤢ Fit</button>
+          </div>
+          <div id="minimap" class="minimap" aria-hidden="true"></div>
+          <div class="instructions">Drag the background to pan · Scroll to zoom · Select a node to inspect</div>
+          <div class="execute-bar"><div><strong>See how the flow works</strong><span>Simulated event route — no APIs called</span></div><label for="scenarioSelect" class="sr-only">Choose event outcome</label><select id="scenarioSelect"><option value="accepted">Accepted event</option><option value="rejected">Invalid event</option></select><button id="runScenario" class="execute" type="button"><span>▶</span> Simulate execution</button></div>
+          <div id="canvasError" class="canvas-error" role="alert" hidden></div>
+        </main>
+        <aside id="inspector" class="inspector" aria-label="Node inspector" hidden>
+          <div class="inspector-head"><span>NODE DETAILS <span class="inspect-disclaimer">READ ONLY</span></span><button type="button" id="closeInspector" aria-label="Close inspector">×</button></div>
+          <div class="inspector-body"><div id="inspectIcon" class="inspect-icon">⌘</div><h2 id="inspectName">Select a node</h2><p id="inspectType"></p><div class="inspect-stats"><span>Incoming <b id="inspectIn">0</b></span><span>Outgoing <b id="inspectOut">0</b></span></div><div class="info-section"><strong>What this step is designed for</strong><p id="inspectSummary"></p></div><div class="info-section"><strong>Implementation status</strong><p id="inspectStatus"></p></div><div class="info-section"><strong>Example event</strong><pre id="inspectOutput"></pre></div><p class="inspector-caution">Only approved topology is shown. Credentials, parameters, real execution data and client records are excluded.</p></div>
+        </aside>
+      </div>
+      <div id="executionPanel" class="execution-panel" hidden>
+        <div class="execution-heading"><div><p class="eyebrow">EXECUTION INSPECTOR</p><h2>Simulation history</h2><p>These are generated local events, not n8n execution logs.</p></div><button type="button" id="backEditor" class="outline">← Back to editor</button></div>
+        <div class="execution-grid"><div class="history-list" id="historyList"><div class="history-empty">Run a simulated event in the Editor to see its route here.</div></div><div class="history-detail"><h3>Sample event</h3><pre id="historyJson">{
+  "status": "not_run",
+  "note": "No real n8n server connected"
+}</pre></div></div>
+      </div>
+      <footer class="footer"><div class="foot-left"><span class="flow-brand">FLOWORA</span> <span>Independent workflow visualization · inspired by n8n editor concepts</span></div><div class="foot-right"><span>Local data only</span><a href="./N8N-WORKFLOW-SETUP.md">Security notes ↗</a><a href="./index.html#laboratory">Back to portfolio ↖</a></div></footer>
+    </div>
+  </div>
+  <dialog id="aboutDialog" class="about-dialog"><form method="dialog"><button class="dialog-close" aria-label="Close">×</button><p class="eyebrow">TRANSPARENT TECHNICAL PORTFOLIO</p><h2>What you're viewing</h2><p>FlowORA Studio is an independent, n8n-style workflow visualization. The featured enterprise topology was anonymized from a user-supplied export. It has not been verified as a working production integration.</p><p>The CSV flow is a separate, credential-free runnable reference. Interactions and execution animations here are simulated; no requests are sent to any n8n or Microsoft service. The self-hosted n8n instance is never exposed.</p><button class="primary" type="submit">Got it</button></form></dialog>
+</body>
+</html>
