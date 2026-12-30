@@ -1,0 +1,36 @@
+name: Interactive demo browser checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "tests/demo-smoke.cjs"
+      - ".github/workflows/demo-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  browser-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate JavaScript syntax
+        run: node --check docs/assets/site.js
+      - name: Install browser test runner
+        run: npm install --no-save --no-package-lock --ignore-scripts playwright@1.55.0
+      - name: Run interactive demo browser checks
+        run: node tests/demo-smoke.cjs
+      - name: Archive visual screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flowora-demo-screenshots
+          path: test-artifacts/
+          if-no-files-found: ignore
