@@ -75,3 +75,16 @@ body.embedded .topline{display:none}body.embedded .app-header{min-height:60px;pa
 .studio-demo-link{display:inline-flex;align-items:center;padding:10px 12px;border-radius:6px;background:#1f755a;color:white;font-size:11px;font-weight:800;white-space:nowrap}.studio-demo-link:hover{background:#145b44;text-decoration:none}
 @media(max-width:850px){.studio-demo-link{font-size:10px;padding:8px}}
 @media(max-width:620px){.studio-demo-link{font-size:9px;padding:8px}}
+
+.studio-teams-preview{position:absolute;z-index:11;right:20px;bottom:176px;width:min(350px,calc(100% - 40px));border-radius:11px;border:1px solid #dcd7ed;background:#fff;box-shadow:0 22px 65px #382e5140;padding:16px}
+.studio-teams-head{display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid #ece9f3}
+.studio-teams-icon{width:31px;height:31px;border-radius:8px;display:grid;place-items:center;background:#5957ac;color:#fff;font-size:17px;font-weight:900}
+.studio-teams-head>div{flex:1}
+.studio-teams-head strong,.studio-teams-head small{display:block}
+.studio-teams-head strong{font-size:11px;color:#535078}
+.studio-teams-head small{font-size:9px;color:#aca7bf;margin-top:3px}
+.studio-teams-head button{border:0;background:transparent;font-size:21px;color:#8f8997}
+.studio-teams-preview h4{font-size:13px;margin:15px 0 6px;color:#49456b}
+.studio-teams-preview p{font-size:11px;color:#7e7b94;line-height:1.6;margin:0 0 13px}
+.studio-teams-preview a{font-size:10px;color:#5d5ba1;font-weight:800;text-decoration:underline}
+@media(max-width:620px){.studio-teams-preview{bottom:200px;right:10px;width:min(300px,calc(100% - 20px))}}
