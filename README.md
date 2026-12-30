@@ -4,6 +4,17 @@
 
 ![Status](https://img.shields.io/badge/status-reference%20implementation-blue) ![Mode](https://img.shields.io/badge/default-dry--run-green) ![Policy](https://img.shields.io/badge/conditional%20access-report--only-orange)
 
+## Customer-facing n8n ERP + Teams demo (December 2026)
+
+- **[Try the ERP + Teams interactive demo](https://flowgit-hubora026nl.github.io/enterprise-intune-zero-trust/erp-demo.html)** — submit a fictional order, watch the processing path, and inspect an in-memory ERP record, generated audit event, and Teams-style message preview. Runs entirely in the browser; it does **not** call real external services.
+- **[Explore the n8n-style architecture](https://flowgit-hubora026nl.github.io/enterprise-intune-zero-trust/n8n-studio.html)** — pan, zoom and inspect the sanitized workflow structure.
+- **[Import the separate safe n8n sandbox workflow](n8n/flowora-erp-sync-demo.import.json)** — an inactive, credential-free Webhook/Code/IF/Respond pipeline for testing on a private n8n instance. Execution in the user's self-hosted instance has **not** been verified.
+- **[How to test locally and eventually connect securely](docs/ERP-N8N-LIVE-DEMO-SETUP.md)** — detailed instructions and safeguards.
+
+**Integrity:** The business demo is a working *browser simulation* with synthetic data. The separate
+importable n8n JSON contains executable nodes but has not been run on the owner's self-hosted PC.
+No production ERP, Teams, Redis, Postgres or Microsoft 365 connection is implied.
+
 ## Interactive engineering showroom
 
 A browser-based showroom has been added under [`docs/index.html`](docs/index.html) with three hands-on experiences:
