@@ -57,6 +57,12 @@
           </div>
           <div id="minimap" class="minimap" aria-hidden="true"></div>
           <div class="instructions">Drag the background to pan · Scroll to zoom · Select a node to inspect</div>
+          <aside id="studioTeamsPreview" class="studio-teams-preview" aria-label="Microsoft Teams notification preview" hidden>
+            <div class="studio-teams-head"><span class="studio-teams-icon">T</span><div><strong>Operations · Microsoft Teams-style preview</strong><small>SIMULATED · NOT SENT</small></div><button type="button" id="hideStudioTeams" aria-label="Close Teams preview">×</button></div>
+            <h4 id="studioTeamsTitle">Demo notification</h4>
+            <p id="studioTeamsMessage">Run a simulated event to see a synthetic Teams notification.</p>
+            <a href="./erp-demo.html">Open detailed ERP + Teams demo ↗</a>
+          </aside>
           <div class="execute-bar"><div><strong>See how the flow works</strong><span>Simulated event route — no APIs called</span></div><label for="scenarioSelect" class="sr-only">Choose event outcome</label><select id="scenarioSelect"><option value="accepted">Accepted event</option><option value="rejected">Invalid event</option></select><button id="runScenario" class="execute" type="button"><span>▶</span> Simulate execution</button></div>
           <div id="canvasError" class="canvas-error" role="alert" hidden></div>
         </main>
