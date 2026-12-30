@@ -38,6 +38,10 @@
     });
   });
 
+  // Direct links from Upwork can open a specific demo without revealing any account data.
+  var requestedDemo = new URLSearchParams(window.location.search).get('demo');
+  if (['intune', 'csv', 'workflow'].includes(requestedDemo)) showTab(requestedDemo);
+
   // 01: Synthetic endpoint compliance. All entities and findings are generated locally.
   var first = ['Alex', 'Sam', 'Taylor', 'Jordan', 'Morgan', 'Cameron', 'Charlie', 'Avery', 'Reese', 'Quinn', 'Harper', 'Riley', 'Jamie', 'Robin', 'Casey', 'Drew'];
   var last = ['Morgan', 'Lee', 'Nguyen', 'Brown', 'Jones', 'Taylor', 'Patel', 'Miller', 'Chen', 'Smith', 'Wilson', 'Garcia', 'Walker'];
