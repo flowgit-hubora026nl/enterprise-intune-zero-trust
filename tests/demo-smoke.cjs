@@ -28,12 +28,18 @@ const { pathToFileURL } = require('node:url');
   assert.equal(await page.locator('#metric-risk').innerText(), '0');
   await page.locator('#requireDefender').check();
   assert.notEqual(await page.locator('#metric-risk').innerText(), '0');
+  fs.mkdirSync('test-artifacts', { recursive: true });
+  await page.locator('#requireDefender').uncheck();
+  await page.locator('#requireEncryption').check();
+  await page.locator('#requireOS').check();
+  await page.locator('#panel-intune').screenshot({ path: 'test-artifacts/endpoint-security-demo.png' });
 
   await page.locator('#tab-csv').click();
   assert.equal(await page.locator('#beforeTable tbody tr').count(), 8);
   assert.match(await page.locator('#afterCount').innerText(), /6 cleaned/);
   assert.match(await page.locator('#savedRows').innerText(), /2 removed/);
   assert(await page.locator('#csvDownload').isEnabled());
+  await page.locator('#panel-csv').screenshot({ path: 'test-artifacts/csv-cleanup-demo.png' });
 
   await page.locator('#tab-workflow').click();
   await page.locator('#workflowName').fill('Alex Morgan');
@@ -43,6 +49,7 @@ const { pathToFileURL } = require('node:url');
   assert.equal(await page.locator('#workflowSteps li.done').count(), 5);
   assert.match(await page.locator('#workflowLog').innerText(), /No Graph API calls/);
   assert(await page.locator('#workflowExport').isEnabled());
+  await page.locator('#panel-workflow').screenshot({ path: 'test-artifacts/workflow-automation-demo.png' });
 
   fs.mkdirSync('test-artifacts', { recursive: true });
   await page.screenshot({ path: 'test-artifacts/flowora-desktop.png', fullPage: true });
