@@ -179,6 +179,14 @@
           </section>
 
           <section class="demo-panel" id="panel-workflow" role="tabpanel" aria-labelledby="tab-workflow" hidden>
+<div class="n8n-studio-intro">
+              <div><p class="overline">03 / AUTOMATION SHOWCASE</p><h3>Explore the workflow like a real editor.</h3><p>An n8n-style canvas based on a sanitized 9-node M365 ↔ ERP workflow. Pan, zoom, click nodes and simulate a route. The design is intentionally inactive and does not connect to your production instance.</p></div>
+              <a class="button button-main" href="./n8n-studio.html" target="_blank" rel="noopener noreferrer">↗ Open full-screen n8n Studio</a>
+            </div>
+            <div class="n8n-iframe-shell"><iframe title="Interactive n8n-style FlowORA workflow editor" src="./n8n-studio.html?embedded=1" loading="lazy" referrerpolicy="no-referrer" allow="fullscreen"></iframe></div>
+            <p class="n8n-iframe-footnote">Interactive editor preview · anonymized architecture · no live n8n login or executions. <a href="./N8N-WORKFLOW-SETUP.md">How to safely present a self-hosted workflow ↗</a></p>
+            <details class="n8n-advanced"><summary>Open the technical JSON topology explorer <span aria-hidden="true">⌄</span></summary>
+
             <div class="demo-intro"><div><p class="overline">03 / REAL N8N WORKFLOW STRUCTURE</p><h3>n8n Workflow Explorer</h3><p>Inspect a genuine n8n workflow JSON — nodes, connections, and architecture — without exposing credentials or executing production automations.</p></div><div class="mode-badge"><span></span> BROWSER-LOCAL / NO EXECUTION</div></div>
             <div class="n8n-notice"><strong>🔒 Real workflow architecture, safely anonymized.</strong> The featured M365 / ERP integration follows the structure of a business-owned n8n export, with all internal identifiers, credentials, endpoints, settings and execution parameters removed. It is an inactive, unverified design — not a production success claim. You can also import JSON locally; nothing is uploaded.</div>
             <div class="n8n-tools">
@@ -213,6 +221,7 @@
             </div>
           
             </details>
+          </details>
           </section>
         </div>
         <div class="demo-disclaimer"><span>ⓘ</span><p><strong>Integrity note:</strong> These are independent portfolio demos, not commissioned case studies. Endpoint metrics and the M365 lifecycle timeline are simulated. The CSV tool processes records locally; the n8n explorer displays an importable reference workflow or a locally selected JSON without uploading it. No Microsoft tenant or n8n account is connected and no real infrastructure actions are performed.</p></div>
