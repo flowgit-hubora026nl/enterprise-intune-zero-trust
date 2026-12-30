@@ -125,6 +125,11 @@
     panX=mx-(mx-panX)*zoom/old;panY=my-(my-panY)*zoom/old;setTransform();
   },{passive:false});
   window.addEventListener('resize',()=>{if(!$('canvas').hidden)fit();});
+  if ('ResizeObserver' in window) {
+    new ResizeObserver(() => {
+      if (!$('canvas').hidden && $('canvasMain').getBoundingClientRect().width > 0) requestAnimationFrame(fit);
+    }).observe($('canvasMain'));
+  }
 
   function renderMinimap(nodes) {
     const target=$('minimap');target.replaceChildren();target.append(createEl('span','minimap-branch','WORKFLOW MAP'));
@@ -192,8 +197,9 @@
         const xs=safeNodes.map(n=>n[5][0]),ys=safeNodes.map(n=>n[5][1]);const minX=Math.min(...xs),minY=Math.min(...ys);
         safeNodes.forEach(n=>{n[5]=[Math.min(4500,Math.max(50,(n[5][0]-minX)*.72+120)),Math.min(2800,Math.max(90,(n[5][1]-minY)*.72+270))];});
         const data={title:'Local workflow import',subtitle:'Only a local topology preview · never uploaded',mode:'Locally opened JSON',nodes:safeNodes,edges};
-        renderGraph(data,'local import');$('workflowSelect').value='local';
+        renderGraph(data,'local import');
         if(!$('workflowSelect').querySelector('[value="local"]')){const opt=document.createElement('option');opt.value='local';opt.textContent='Local JSON import';$('workflowSelect').append(opt);}
+        $('workflowSelect').value='local';
       }catch(err){showError(err.message||'Unable to open workflow JSON.');}
     };
     rd.onerror=()=>showError('Could not read the selected file.');rd.readAsText(f,'utf-8');e.target.value='';
