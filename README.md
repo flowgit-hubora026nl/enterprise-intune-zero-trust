@@ -4,6 +4,22 @@
 
 ![Status](https://img.shields.io/badge/status-reference%20implementation-blue) ![Mode](https://img.shields.io/badge/default-dry--run-green) ![Policy](https://img.shields.io/badge/conditional%20access-report--only-orange)
 
+## Interactive engineering showroom
+
+A browser-based showroom has been added under [`docs/index.html`](docs/index.html) with three hands-on experiences:
+
+- **Endpoint Security:** filter 200 synthetic devices and adjust policy-scenario criteria.
+- **CSV Cleanup:** parse local CSV files, normalize fields, remove duplicates and download the result.
+- **M365 Workflow:** simulate onboarding/offboarding and export an audit-style JSON log.
+
+**The showroom is a self-contained portfolio demonstration, not a live Microsoft tenant.**
+The CSV tool processes records entirely inside the visitor's browser. The security and
+workflow interfaces use synthetic data and simulations; no Graph API calls or credentials.
+
+The site is ready to publish using GitHub Pages from `main /docs`. See the
+[launch and verification checklist](docs/DEMO-LAUNCH.md). Automated browser smoke tests
+are defined in [`.github/workflows/demo-smoke.yml`](.github/workflows/demo-smoke.yml).
+
 ## What problem does this solve?
 
 A distributed organization needs consistent Windows security policies, pilot-safe access controls, centralized reporting and a documented transition toward managed endpoints. The repository illustrates repeatable Microsoft Graph + PowerShell policy preparation, deployment controls, and an implementation playbook.
