@@ -42,6 +42,16 @@ const { pathToFileURL } = require('node:url');
   await page.locator('#panel-csv').screenshot({ path: 'test-artifacts/csv-cleanup-demo.png' });
 
   await page.locator('#tab-workflow').click();
+  assert.match(await page.locator('#n8nWorkflowName').innerText(), /CSV Cleanup/);
+  assert.equal(await page.locator('.n8n-node').count(), 4);
+  assert.equal(await page.locator('#n8nConnections').innerText(), '3');
+  await page.locator('#n8nImport').setInputFiles('docs/assets/reference-n8n-csv-cleanup.json');
+  assert.equal(await page.locator('#n8nSource').innerText(), 'Local JSON import');
+  await page.locator('.n8n-node').nth(2).click();
+  assert.match(await page.locator('#n8nSelectedName').innerText(), /Normalize/);
+  await page.locator('#n8nSafeExport').click();
+  await page.locator('#n8nReset').click();
+  await page.locator('.workflow-legacy summary').click();
   await page.locator('#workflowName').fill('Alex Morgan');
   await page.locator('#workflowType').selectOption('offboard');
   await page.locator('#workflowRun').click();
