@@ -126,6 +126,42 @@ const { pathToFileURL } = require('node:url');
   assert(mobileOverflow,'n8n studio has unexpected horizontal page overflow');
   await studioMobile.screenshot({path:'test-artifacts/n8n-studio-mobile.png',fullPage:true});
 
+
+  // Customer-facing ERP + Teams browser simulation.
+  const erpPage = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 1 });
+  erpPage.on('pageerror', e => errors.push('erp-demo: '+e.message));
+  erpPage.on('request', req => {
+    if (/^https?:/i.test(req.url())) errors.push('Unexpected ERP demo outbound request: '+req.url());
+  });
+  await erpPage.goto(pathToFileURL(path.resolve(__dirname, '../docs/erp-demo.html')).href,{waitUntil:'load'});
+  assert.match(await erpPage.title(), /ERP Sync/);
+  assert.match(await erpPage.locator('#payloadPreview').innerText(), /DEMO-1001/);
+  await erpPage.locator('#runButton').click();
+  await erpPage.waitForFunction(()=>!document.getElementById('runButton').disabled && document.getElementById('runState').textContent.includes('COMPLETE'),null,{timeout:10000});
+  assert.equal(await erpPage.locator('.process-step.done').count(),7);
+  assert.match(await erpPage.locator('#erpOutput').innerText(), /Northstar Demo Ltd/);
+  assert.match(await erpPage.locator('#teamsOutput').innerText(), /ERP Sync Preview Completed/);
+  assert.match(await erpPage.locator('#teamsOutput').innerText(), /NOT SENT/);
+  assert(await erpPage.locator('#exportResult').isEnabled());
+  await erpPage.locator('#scenario').selectOption('rejected');
+  await erpPage.locator('#runButton').click();
+  await erpPage.waitForFunction(()=>!document.getElementById('runButton').disabled && document.getElementById('runState').textContent.includes('REJECTED'),null,{timeout:10000});
+  assert.match(await erpPage.locator('#erpOutput').innerText(), /No ERP update/);
+  assert.match(await erpPage.locator('#teamsOutput').innerText(), /ERP Sync Exception/);
+  assert.match(await erpPage.locator('#teamsOutput').innerText(), /No external system was changed/);
+  await erpPage.screenshot({path:'test-artifacts/erp-and-teams-demo.png',fullPage:true});
+  const erpMobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1});
+  erpMobile.on('pageerror',e=>errors.push('erp-mobile: '+e.message));
+  await erpMobile.goto(pathToFileURL(path.resolve(__dirname,'../docs/erp-demo.html')).href,{waitUntil:'load'});
+  assert(await erpMobile.locator('#runButton').isVisible());
+  assert(await erpMobile.evaluate(()=>document.documentElement.scrollWidth <= document.documentElement.clientWidth+3),'ERP mobile horizontal overflow');
+  await erpMobile.screenshot({path:'test-artifacts/erp-and-teams-mobile.png',fullPage:true});
+  // Importable n8n artifact must have no credentials or real network integration.
+  const sandboxFlow=JSON.parse(fs.readFileSync(path.resolve(__dirname,'../n8n/flowora-erp-sync-demo.import.json'),'utf8'));
+  assert.equal(sandboxFlow.active,false);
+  assert.equal(sandboxFlow.nodes.length,11);
+  assert(sandboxFlow.nodes.every(n=>n.type!=='n8n-nodes-base.microsoftTeams' && n.type!=='n8n-nodes-base.httpRequest'),'No live Teams/ERP nodes in public sandbox');
+  assert(sandboxFlow.nodes.every(n=>!n.credentials),'No credential references in public sandbox workflow');
   assert.deepEqual(errors, [], 'Browser errors or unexpected network requests');
   await browser.close();
   process.stdout.write('PASS: navigation, 200-device policy model, CSV cleanup, workflow, mobile layout and local-only mode.\n');
