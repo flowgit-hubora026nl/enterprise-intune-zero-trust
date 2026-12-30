@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111a24">
+  <meta name="description" content="Try FlowORA's M365-to-ERP automation sandbox: process synthetic orders, inspect in-memory ERP changes, audit events and Microsoft Teams notification previews. No integrations or real data.">
+  <title>FlowORA | ERP Sync & Teams Demo</title>
+  <link rel="stylesheet" href="./assets/erp-demo.css">
+  <script defer src="./assets/erp-demo.js"></script>
+</head>
+<body>
+  <a class="skip" href="#demo">Skip to demo</a>
+  <header class="header">
+    <div class="shell head-inner">
+      <a class="brand" href="./index.html#laboratory"><span class="brand-mark">F<span>.</span></span><span class="brand-text">flow<span>ora</span><small>AUTOMATION LAB</small></span></a>
+      <nav aria-label="Demo navigation">
+        <a href="./n8n-studio.html">Workflow editor ↗</a>
+        <a href="./index.html#laboratory">All demos ↖</a>
+      </nav>
+      <span class="header-label"><span></span> ISOLATED SANDBOX</span>
+    </div>
+  </header>
+  <main>
+    <section class="intro">
+      <div class="shell intro-grid">
+        <div>
+          <div class="eyebrow"><span class="dash"></span> FLOWORA / AUTOMATION SHOWCASE <span>01 — EVENT SYNC</span></div>
+          <h1>From business event<br>to <em>automated action.</em></h1>
+          <p>Explore an M365-to-ERP integration with order validation, a sample ERP update, audit trail and Microsoft Teams-style notification — all driven by synthetic data.</p>
+          <div class="tags"><span>n8n workflow design</span><span>ERP automation</span><span>Microsoft Teams preview</span></div>
+        </div>
+        <div class="intro-graphic">
+          <div class="mini-top"><span>INTEGRATION OVERVIEW</span><span>DEMO ONLY</span></div>
+          <div class="mini-flow"><span class="mini-icon">⤳</span><span class="mini-wire"></span><span class="mini-icon">◇</span><span class="mini-wire"></span><span class="mini-icon">▤</span><span class="mini-wire"></span><span class="mini-icon teams">T</span></div>
+          <div class="mini-bottom"><span>Event</span><span>Validate</span><span>ERP</span><span>Teams</span></div>
+          <p>No production credentials. No external API requests.</p>
+        </div>
+      </div>
+    </section>
+    <section class="sandbox shell" id="demo">
+      <div class="sandbox-head">
+        <div><p class="eyebrow bright">INTERACTIVE BUSINESS DEMO</p><h2>Run a sample ERP sync</h2><p>Select one of the fictional orders below, then follow the processing route and inspect the results.</p></div>
+        <span class="demo-status"><span class="status-dot"></span> SIMULATION ENGINE · BROWSER-LOCAL</span>
+      </div>
+      <div class="sandbox-grid">
+        <aside class="control-panel">
+          <div class="panel-top"><span class="panel-count">01 / INPUT</span><h3>Incoming event</h3></div>
+          <form id="eventForm">
+            <label for="scenario">Scenario</label>
+            <select id="scenario"><option value="accepted">Accepted order → ERP + Teams</option><option value="rejected">Invalid event → Exception + Teams</option></select>
+            <label for="orderId">Fictional order</label>
+            <select id="orderId">
+              <option value="DEMO-1001">DEMO-1001 · M365 Business</option>
+              <option value="DEMO-1002">DEMO-1002 · Device Setup</option>
+              <option value="DEMO-1003">DEMO-1003 · ERP Support</option>
+            </select>
+            <label for="quantity">Quantity</label>
+            <input id="quantity" type="number" min="1" max="5" step="1" value="2" required>
+            <div class="sample-payload"><div class="payload-title"><span>WEBHOOK PAYLOAD</span><span>JSON / SANITIZED</span></div><pre id="payloadPreview"></pre></div>
+            <button type="submit" class="run" id="runButton"><span>▶</span> Run demo event <span class="run-arrow">↗</span></button>
+            <p class="micro-copy">Only preset, fictitious inputs are accepted. Nothing is posted to your n8n, ERP or Microsoft account.</p>
+          </form>
+        </aside>
+        <div class="results">
+          <div class="results-header"><div><span class="panel-count">02 / PROCESSING</span><h3>Workflow execution</h3></div><span class="run-state" id="runState">READY</span></div>
+          <div class="process-steps" id="processSteps" aria-live="polite"></div>
+          <div class="output-grid">
+            <article class="result-card"><div class="card-heading"><span class="result-icon erp">▤</span><div><h4>ERP record</h4><small>In-memory state preview</small></div><span id="erpBadge" class="result-badge">Not run</span></div><div class="result-body" id="erpOutput"><p class="empty-message">Run a sample event to see the ERP result.</p></div></article>
+            <article class="result-card"><div class="card-heading"><span class="result-icon audit">≡</span><div><h4>Audit trail</h4><small>Generated event evidence</small></div><span id="auditBadge" class="result-badge">Not run</span></div><div class="result-body" id="auditOutput"><p class="empty-message">An audit-style record will appear here.</p></div></article>
+          </div>
+          <article class="teams-panel">
+            <div class="teams-header"><div class="teams-brand"><span class="teams-logo">T</span><div><strong>Microsoft Teams-style notification</strong><small>Visual preview · no message sent</small></div></div><span class="result-badge" id="teamsBadge">Awaiting event</span></div>
+            <div class="teams-body" id="teamsOutput"><p class="empty-message">The sample Operations channel message will appear here after processing.</p></div>
+          </article>
+          <div class="export-row"><p id="runSummary" role="status">No demonstration event has run.</p><button id="exportResult" type="button" class="ghost-button" disabled>Download synthetic result JSON ↓</button></div>
+        </div>
+      </div>
+    </section>
+    <section class="shell evidence">
+      <div class="evidence-copy"><p class="eyebrow bright">BEHIND THE DEMO</p><h2>Designed around an actual n8n architecture.</h2><p>The flow structure is based on a private n8n workflow export and published only after removing sensitive identifiers. Its architecture is real; this public execution is a safe browser-side demonstration, not an execution on your private n8n server.</p><div class="evidence-actions"><a class="button button-dark" href="./n8n-studio.html">Explore the n8n-style editor ↗</a><a class="button button-light" href="../n8n/flowora-erp-sync-demo.import.json" download>Get importable n8n demo JSON ↓</a></div></div>
+      <div class="evidence-points"><div><span>01</span><div><strong>Readable workflow architecture</strong><p>Inspection of event intake, validation, deduplication design, ERP updates and exception handling.</p></div></div><div><span>02</span><div><strong>Teams experience without account access</strong><p>A realistic operations-channel notification preview for both accepted and rejected events.</p></div></div><div><span>03</span><div><strong>A real n8n execution path for your own lab</strong><p>The separate JSON workflow can run on a self-hosted n8n instance using synthetic inputs and mock services. It has not been run on your machine.</p></div></div></div>
+    </section>
+    <section class="disclosure shell"><strong>Responsible demonstration.</strong> The results shown here are computed by this browser page. The importable n8n demo workflow is a separate artifact and is inactive by default. This showcase does not claim that real data was written to ERP, PostgreSQL, Redis or Microsoft Teams. A genuine public live execution would require a dedicated demo n8n instance and a protected backend.</section>
+  </main>
+  <footer class="footer"><div class="shell footer-inner"><span>© 2026 FlowORA · Independent automation portfolio</span><span><a href="./index.html#laboratory">Portfolio</a> · <a href="./SELF-HOSTED-N8N-DEMO.md">Self-hosted safety notes</a> · <a href="https://github.com/flowgit-hubora026nl/enterprise-intune-zero-trust" target="_blank" rel="noopener noreferrer">Source code ↗</a></span></div></footer>
+</body>
+</html>
