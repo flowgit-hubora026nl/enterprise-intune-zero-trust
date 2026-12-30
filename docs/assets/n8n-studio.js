@@ -156,9 +156,21 @@
       await pause(225);
     }
     const result={id:'DEMO-'+String(history.length+1).padStart(3,'0'),status:'SIMULATED',outcome:$('scenarioSelect').value,created_at:stamp,source:graph.title,route:steps,production_execution:false};
+    if(graph===enterprise){
+      $('studioTeamsPreview').hidden=false;
+      $('studioTeamsTitle').textContent = result.outcome==='rejected'
+        ? '⚠ Demo event routed to exception queue'
+        : '✓ Demo ERP sync preview completed';
+      $('studioTeamsMessage').textContent = result.outcome==='rejected'
+        ? 'A fictional event was rejected and routed to a mock operations alert. No Teams message was sent.'
+        : 'A synthetic business event passed the architecture preview. This is not a real ERP update or Teams notification.';
+    }else{
+      $('studioTeamsPreview').hidden=true;
+    }
     history.unshift(result);history=history.slice(0,8);renderHistory();running=false;$('runScenario').disabled=false;
   });
   $('scenarioSelect').addEventListener('change',resetTrace);
+  $('hideStudioTeams').addEventListener('click',()=>{$('studioTeamsPreview').hidden=true;});
   function renderHistory(){
     $('historyList').replaceChildren();history.forEach(entry=>{
       const item=createEl('div','history-item');
