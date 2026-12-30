@@ -6,7 +6,7 @@
 
 ## Portfolio overview
 
-**Title:** Microsoft 365 Security, Data Cleanup & Workflow Automation — Interactive Demos
+**Title:** Microsoft Intune, CSV Cleanup & n8n Workflow Automation — Interactive Demos
 
 **One-line summary:** Try hands-on demos of Microsoft endpoint controls, data quality automation, and employee lifecycle workflows before discussing a production engagement.
 
@@ -62,23 +62,28 @@ Formula-like exported cells are escaped to mitigate spreadsheet injection.
 
 ---
 
-## Case 03 — Microsoft 365 Employee Lifecycle Automation
+## Case 03 — n8n Workflow Automation
 
-**Recommended Upwork title:** M365 Onboarding & Offboarding — Interactive Workflow Simulation
+**Recommended Upwork title:** n8n Automation & Workflow Design — Interactive Workflow Explorer
 
-**The challenge:** Manual employee changes often involve repetitive approvals, account operations,
-group and license choices, collaboration setup and handover documentation.
+**The challenge:** Companies often want repeatable business automations but need to understand
+what each workflow does, where data travels and what safeguards exist before granting access.
 
-**What you can try:** Choose onboarding or offboarding, enter fictitious employee details and
-run a five-step sequence with simulated progress and an exportable audit-style JSON log.
+**What you can try:** Explore a real n8n workflow definition with a node-by-node diagram.
+Download the credential-free, importable reference workflow: it generates synthetic records,
+normalizes emails and removes duplicates in n8n. You can also load your own local n8n JSON
+export to inspect its node structure without uploading it or connecting to a production account.
 
-**My approach:** Start with approved workflows and access boundaries, design idempotent automations,
-introduce validation and human approval gates, then test in a separate Microsoft environment.
+**My approach:** Map the business process, approve inputs and expected results, design safe
+failure handling, validate using synthetic test records, then deploy only with documented
+scope and access controls.
 
-**Scope note:** No real Entra account, license, email, Teams or device is created or changed.
-The timeline is a transparent simulation, not a deployed Microsoft Graph integration.
+**Scope note:** The included n8n flow is an independent example, not a workflow exported
+from my private n8n account or a client engagement. The public website does not execute
+n8n or connect to live credentials. Real account exports would require sanitization
+and explicit approval before publication.
 
-**Service concept:** M365 onboarding/offboarding process assessment and pilot automation.
+**Service concept:** n8n automation discovery and fixed-scope workflow build / improvement.
 
 ---
 
@@ -86,7 +91,7 @@ The timeline is a transparent simulation, not a deployed Microsoft Graph integra
 
 1. Show the portfolio home page and reassure the customer: no login, no real customer data.
 2. Open the example matching their project rather than demonstrating all three every time.
-3. Invite them to interact: adjust a policy, clean a sample spreadsheet, or run a workflow.
+3. Invite them to interact: adjust a policy, clean a sample spreadsheet, or explore a real n8n workflow topology.
 4. Explain what is working today vs. what a production engagement would require.
 5. Offer a scoped first milestone with deliverables, validation criteria and communication
    through the platform where the engagement originated.
