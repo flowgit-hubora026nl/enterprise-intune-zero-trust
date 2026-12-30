@@ -1,0 +1,26 @@
+{
+  "@odata.type": "#microsoft.graph.windows10CompliancePolicy",
+  "displayName": "[REFERENCE] Windows secure baseline - PILOT",
+  "description": "Portfolio reference policy. Pilot test only; unassigned after creation.",
+  "passwordRequired": true,
+  "passwordBlockSimple": true,
+  "passwordMinimumLength": 8,
+  "passwordRequiredType": "deviceDefault",
+  "requireHealthyDeviceReport": true,
+  "bitLockerEnabled": true,
+  "secureBootEnabled": true,
+  "storageRequireEncryption": true,
+  "scheduledActionsForRule": [
+    {
+      "ruleName": "PasswordRequired",
+      "scheduledActionConfigurations": [
+        {
+          "actionType": "block",
+          "gracePeriodHours": 0,
+          "notificationTemplateId": "",
+          "notificationMessageCCList": []
+        }
+      ]
+    }
+  ]
+}
