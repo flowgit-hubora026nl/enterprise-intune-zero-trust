@@ -5,7 +5,7 @@ The site showcases **three** demonstrators:
 
 1. **Endpoint security:** A deterministic, fictitious 200-device inventory with searchable policy findings.
 2. **CSV cleanup:** Real browser-local parsing, trimming, email normalization, deduplication and CSV export.
-3. **M365 lifecycle workflow:** Local simulation of employee onboarding/offboarding with a downloadable synthetic audit log.
+3. **n8n workflows:** Real n8n JSON graph inspection, locally loaded exports, and a credential-free importable example. The older M365 timeline is still available as a separate simulated sample.
 
 All demonstration UI and business logic live in docs/index.html and docs/assets/. No analytics,
 CDN assets, cookies, Microsoft Graph calls, email sending, cloud storage or backend connection.
@@ -30,7 +30,7 @@ GitHub Pages documentation: https://docs.github.com/en/pages/getting-started-wit
 1. Open the published site on desktop and on a mobile browser.
 2. **Security:** default risk count 15. Uncheck disk encryption → 7. Uncheck OS → 0.
 3. **CSV:** load included sample, see 8 source records, 6 result records, 2 duplicates removed.
-4. **Workflow:** submit fictitious user, wait for five simulated stages, export JSON log.
+4. **n8n:** select the n8n tab, inspect the four-node reference flow, locally import the provided JSON, click a node and verify the inspector. Expand the optional M365 simulator to check its five-step timeline.
 5. Check browser console for errors. Confirm no outbound requests while interacting with demos.
 6. Review GitHub Actions job "Interactive demo browser checks" and its screenshots.
 
@@ -41,7 +41,7 @@ The static browser tests use Google Chrome on GitHub Actions.
 
 - Present this as an **independent reference portfolio** and **not** as a paid client engagement.
 - The security dashboard data are synthetic. It neither exports nor discovers devices from a tenant.
-- The workflow audit trail and approval steps are simulated, not evidence of live M365 changes.
+- The n8n canvas shows workflow JSON structure only; it makes no n8n API calls. The optional M365 audit trail and approval steps are simulated, not evidence of live M365 changes.
 - The CSV processor is a working local tool. It does not store/upload file content.
 - Tenant deployment requires explicit scope, licensing, permission review, a lab validation phase,
   change approval and a documented rollback plan.
@@ -53,11 +53,11 @@ The static browser tests use Google Chrome on GitHub Actions.
 **Headline:** Secure and automate your Microsoft 365 environment — with systems you can inspect before committing.
 
 **Short pitch:** Explore three hands-on demos: an endpoint compliance simulator, real in-browser CSV
-data cleanup, and a sample employee lifecycle workflow. Every capability has documented limitations.
+data cleanup, and n8n workflow architecture with a credential-free importable reference example. Every capability has documented limitations.
 Ask for a scoped pilot before any production change.
 
 **Suggested 60-second walkthrough:** Start at the landing page → switch policy criteria →
-load and clean the demo CSV → run the onboarding workflow → show the source repository and CI result.
+load and clean the demo CSV → inspect the n8n node graph → show the source repository and CI result.
 
 ## Technical note
 
